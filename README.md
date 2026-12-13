@@ -7,10 +7,12 @@
 - Alışkanlık araması, en sık kullanılanlar önce sıralaması ve hızlı emoji seçenekleri.
 - Ana sayfada favoriler; adetli favorilerde doğrudan +1; tek seferlik iyi alışkanlıklarda Yapıldı düğmesi.
 - Mağaza için ayrı sekme, günlük ToDo ve en az 3 gün süren alışkanlık serileri.
+- Arşivlenen aktiviteleri kalıcı olarak silme; geçmiş hareketleri ve analiz toplamları korunur.
+- Adetli aktivite hedeflerinde tam sayı hedefi ve Türkçe virgüllü sayı girişi desteklenir; alan hataları anlaşılır mesajla bildirilir.
 - Son 8 hareketi düzenleme veya kalıcı silme; değişiklikler bakiye, seviye ve analizleri yeniden hesaplar.
 - İyi alışkanlıklardan yaşam boyu kazanılan coin ile seviye hesabı.
 - Analiz ekranında anlaşılır bakiye ve fiyat hesaplama açıklaması.
-- Ayarlar'da kod yazmadan ana ekran başlıklarını ve alt menü metinlerini değiştirme.
+- Proje içindeki `metinler.js` dosyasından uygulama yazılarını kod yapısına dokunmadan düzenleme.
 - JSON yedekleme, localStorage ve IndexedDB yerel kopyası, çevrimdışı uygulama kabuğu.
 
 ## iPhone'da kullanım
@@ -37,7 +39,7 @@ Uygulama güncellemelerinde mevcut depolama anahtarları korunur; aynı tarayıc
 
 ## Sürüm yayımlama
 
-Güncel sürüm 1.3.3. Sürüm artırıldığında `app.js` sürüm numarası ile `sw.js` önbellek numarası birlikte güncellenir. GitHub Pages'e push sonrası iPhone'da yeni sürüm bildirimi çıktığında **Yenile** seç.
+Güncel sürüm 1.0. Sürüm artırıldığında `app.js` sürüm numarası ile `sw.js` önbellek numarası birlikte güncellenir. GitHub Pages'e push sonrası iPhone'da yeni sürüm bildirimi çıktığında **Yenile** seç.
 ## Uygulama yazılarını düzenleme
 
 Arayüz yazıları `metinler.js` dosyasındaki eşleştirme tablosundan düzenlenir. Sol taraftaki görünen metni koru, iki nokta üst üste sonrasındaki sağ değeri değiştir. Örneğin `"Mağaza": "Dükkan"` menüdeki “Mağaza” metnini değiştirir. Dosyayı kaydedip uygulamayı yenile. Dosya çevrimiçiyken güncel alınır, çevrimdışıyken son önbellekli kopya kullanılır.

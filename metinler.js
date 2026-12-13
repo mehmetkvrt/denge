@@ -20,7 +20,7 @@ window.RISE_LIFE_TEXTS={
   "Bu hafta":"Bu hafta",
   "puan":"puan",
   "coin":"coin",
-  "KAZANIM SEVİYEN":"KAZANIM SEVİYEN",
+  "KAZANIM SEVİYEN":"SEVİYEN",
   "Seviye":"Seviye",
   "Bir sonraki seviye":"Bir sonraki seviye",
   "Sonraki seviye:":"Sonraki seviye:",
@@ -159,7 +159,13 @@ window.RISE_LIFE_TEXTS={
   "Örn. 2":"Örn. 2",
   "Örn. 45 veya 1.30":"Örn. 45 veya 1.30",
   "Olması gereken bakiye":"Olması gereken bakiye",
-  "Yeni RISE LIFE sürümü hazır.":"Yeni RISE LIFE sürümü hazır."
+  "Yeni RISE LIFE sürümü hazır.":"Yeni RISE LIFE sürümü hazır.",
+  "Sil":"Sil",
+  "Tam adet gir":"Tam adet gir",
+  "Adetli aktivite hedefi tam sayı olmalı.":"Adetli aktivite hedefi tam sayı olmalı.",
+  "Hedefi sıfırdan büyük bir sayı olarak gir.":"Hedefi sıfırdan büyük bir sayı olarak gir.",
+  "Aktivite silindi; eski hareketler analizlerde korundu.":"Aktivite silindi; eski hareketler analizlerde korundu.",
+  "Arşivlenmiş aktivite kalıcı olarak silindi.":"Arşivlenmiş aktivite kalıcı olarak silindi."
 };
 (()=>{
   const source=window.RISE_LIFE_TEXTS,entries=Object.entries(source).filter(([from,to])=>from&&typeof to==='string'&&from!==to).sort((a,b)=>b[0].length-a[0].length),translated=new WeakSet();

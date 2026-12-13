@@ -87,4 +87,6 @@ Analiz özetinde seçilen dönem için kazanım, harcama, net değişim, dönem 
 
 Ana sayfadaki son hareketler, tarihe göre en yeni 8 hareketle sınırlıdır; tüm geçmiş sınırsız olarak aşağıya eklenmez. Hareket düzenleme/silme geçmiş kaydını değiştirir ve bakiyeyi, seviyeyi ve analizleri tekrar hesaplatır. Yapılacaklar işaretini kaldırmak da o günün ilgili kazanım hareketini siler; uygulama onay sorar ve coin bakiyesini buna göre günceller.
 
+Arşivlenmiş bir aktivite kalıcı silindiğinde aktivite kartı ve ona bağlı hedef/aktivite fiyat ayarları kaldırılır. Daha önce yapılmış hareket kayıtları silinmez; bu kayıtlar analiz toplamlarında ve hareket geçmişinde kalır. Silme öncesi onay penceresi bu sonucu açıklar.
+
 Kayıtlar cihazın tarayıcı saklama alanında tutulur; JSON yedeği ayrı bir güvenlik kopyasıdır. Bu rapordaki arayüz/metin düzenlemeleri kayıt şemasını veya mevcut hareketleri değiştirmez. Telefon ile bilgisayar arasında otomatik eşitleme yoktur.
