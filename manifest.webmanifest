@@ -1,12 +1,12 @@
 {
-  "name": "Denge — Kişisel Ekonomi",
-  "short_name": "Denge",
-  "description": "Alışkanlıklarını yönet, kişisel ekonomini dengele.",
+  "name": "RISE LIFE — Kişisel Ekonomi",
+  "short_name": "RISE LIFE",
+  "description": "Alışkanlıklarını yönet, coin ekonomini dengede tut.",
   "lang": "tr-TR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f5f6f2",
   "theme_color": "#214a37",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }, { "src": "icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }]
 }
