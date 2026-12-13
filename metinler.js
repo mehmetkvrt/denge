@@ -39,9 +39,10 @@ window.RISE_LIFE_TEXTS={
   "Alışkanlıklar":"Alışkanlıklar",
   "Alışkanlık":"Alışkanlık",
   "İyi alışkanlıklar":"İyi alışkanlıklar",
-  "Zorlandığım alışkanlıklar":"Zorlandığım alışkanlıklar",
+  "Kötü alışkanlıklar":"Kötü alışkanlıklar",
   "İyi":"İyi",
-  "Zorlandıklarım":"Zorlandıklarım",
+  "Kötü alışkanlık":"Kötü alışkanlık",
+  "Kendi emojini yaz":"Kendi emojini yaz",
   "Tümü":"Tümü",
   "Arşivlenenler":"Arşivlenenler",
   "Alışkanlık ara":"Alışkanlık ara",
@@ -165,7 +166,17 @@ window.RISE_LIFE_TEXTS={
   "Adetli aktivite hedefi tam sayı olmalı.":"Adetli aktivite hedefi tam sayı olmalı.",
   "Hedefi sıfırdan büyük bir sayı olarak gir.":"Hedefi sıfırdan büyük bir sayı olarak gir.",
   "Aktivite silindi; eski hareketler analizlerde korundu.":"Aktivite silindi; eski hareketler analizlerde korundu.",
-  "Arşivlenmiş aktivite kalıcı olarak silindi.":"Arşivlenmiş aktivite kalıcı olarak silindi."
+  "Arşivlenmiş aktivite kalıcı olarak silindi.":"Arşivlenmiş aktivite kalıcı olarak silindi.",
+  "Aktiviteleri yedekle":"Aktiviteleri yedekle",
+  "Aktivite yedeği yükle":"Aktivite yedeği yükle",
+  "Aktivite yedeği":"Aktivite yedeği",
+  "Aktiviteleri yükle":"Aktiviteleri yükle",
+  "Aktiviteleri ekle / güncelle":"Aktiviteleri ekle / güncelle",
+  "İçindeki aktivite:":"İçindeki aktivite:",
+  "Var olanla aynı kimlikte:":"Var olanla aynı kimlikte:",
+  "Dosyada hareket veya bakiye bulunmuyor.":"Dosyada hareket veya bakiye bulunmuyor.",
+  "Hareketlerin, bakiyen ve genel kayıt geçmişin değiştirilmez.":"Hareketlerin, bakiyen ve genel kayıt geçmişin değiştirilmez.",
+  "aktivite yedeği açılamadı.":"aktivite yedeği açılamadı."
 };
 (()=>{
   const source=window.RISE_LIFE_TEXTS,entries=Object.entries(source).filter(([from,to])=>from&&typeof to==='string'&&from!==to).sort((a,b)=>b[0].length-a[0].length),translated=new WeakSet();

@@ -14,6 +14,8 @@
 - Analiz ekranında anlaşılır bakiye ve fiyat hesaplama açıklaması.
 - Proje içindeki `metinler.js` dosyasından uygulama yazılarını kod yapısına dokunmadan düzenleme.
 - JSON yedekleme, localStorage ve IndexedDB yerel kopyası, çevrimdışı uygulama kabuğu.
+- Tüm veriler için tam yedeğin yanında, hareket ve bakiyeyi içermeyen ayrı aktivite tanım yedeği alma ve yükleme.
+- Kötü alışkanlıklar arayüzde bu adla gösterilir.
 
 ## iPhone'da kullanım
 
