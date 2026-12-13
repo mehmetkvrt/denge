@@ -37,4 +37,9 @@ Uygulama güncellemelerinde mevcut depolama anahtarları korunur; aynı tarayıc
 
 ## Sürüm yayımlama
 
-Güncel sürüm 1.3.0. Sürüm artırıldığında `app.js` sürüm numarası ile `sw.js` önbellek numarası birlikte güncellenir. GitHub Pages'e push sonrası iPhone'da yeni sürüm bildirimi çıktığında **Yenile** seç.
+Güncel sürüm 1.3.3. Sürüm artırıldığında `app.js` sürüm numarası ile `sw.js` önbellek numarası birlikte güncellenir. GitHub Pages'e push sonrası iPhone'da yeni sürüm bildirimi çıktığında **Yenile** seç.
+## Uygulama yazılarını düzenleme
+
+Arayüz yazıları `metinler.js` dosyasındaki eşleştirme tablosundan düzenlenir. Sol taraftaki görünen metni koru, iki nokta üst üste sonrasındaki sağ değeri değiştir. Örneğin `"Mağaza": "Dükkan"` menüdeki “Mağaza” metnini değiştirir. Dosyayı kaydedip uygulamayı yenile. Dosya çevrimiçiyken güncel alınır, çevrimdışıyken son önbellekli kopya kullanılır.
+
+Hesaplama kurallarının sade ama ayrıntılı açıklaması `ANALIZ_RAPORU.md` dosyasındadır. `icon-180.png` iPhone ana ekran simgesinde ve uygulamanın üst başlığında; `icon.svg` tarayıcı sekmesi simgesinde ve web manifestinde kullanılır.

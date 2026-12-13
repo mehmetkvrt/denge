@@ -1,4 +1,4 @@
-const APP_VERSION='1.3.1';
+const APP_VERSION='1.3.3';
 const DB_KEY='denge-economy-v1';
 const starterActivities=[
   {id:'book',name:'Kitap okumak',category:'good',type:'minute',price:2,originalPrice:2,target:150,targetPeriod:'week',icon:'📚'},

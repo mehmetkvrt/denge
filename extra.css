@@ -63,3 +63,16 @@
 .tab.record-tab span{width:35px;height:35px;margin:0;border-radius:12px;font-size:22px}
 @media(max-width:620px){.tabbar{height:68px;padding:4px 4px}.tab{height:56px}.tab small{font-size:8px;letter-spacing:-.2px}.tab.record-tab span{width:32px;height:32px;font-size:21px}}
 @media(max-width:350px){.tabbar{width:calc(100% - 12px)}.tab small{font-size:7px;letter-spacing:-.3px}}
+/* Center the green action between equal left and right navigation groups. */
+.tabbar{display:block;width:min(560px,calc(100% - 24px));height:72px;padding:0;position:fixed;}
+.tab-group{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-around;height:100%;}
+.tab-group.left-group{left:0;width:calc(50% - 30px)}
+.tab-group.right-group{right:0;width:calc(50% - 30px)}
+.tab-group .tab{width:auto;max-width:none;min-width:0;flex:1;height:56px;padding:0 1px;display:grid;grid-template-rows:24px 11px;justify-items:center;align-content:center;row-gap:3px}
+.tabbar>.record-tab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:62px;display:grid;grid-template-rows:40px 11px;justify-items:center;align-content:center;row-gap:2px;z-index:2}
+.tabbar>.record-tab span{width:40px;height:40px;margin:0;border-radius:14px;font-size:24px}
+.tabbar>.record-tab small{font-size:8px;line-height:10px;white-space:nowrap;color:var(--green)}
+@media(max-width:620px){.tabbar{height:68px;padding:0;bottom:max(8px,env(safe-area-inset-bottom,0px))}.tab-group.left-group,.tab-group.right-group{width:calc(50% - 26px)}.tab-group .tab{height:54px;row-gap:2px}.tab-group .tab span{width:22px;height:22px;font-size:18px}.tab-group .tab small{font-size:8px;line-height:10px;letter-spacing:-.15px}.tabbar>.record-tab{width:50px;height:58px;grid-template-rows:36px 10px;transform:translate(-50%,-50%)}.tabbar>.record-tab span{width:36px;height:36px;font-size:22px;border-radius:13px}}
+@media(max-width:350px){.tabbar{width:calc(100% - 12px)}.tab-group.left-group,.tab-group.right-group{width:calc(50% - 23px)}.tab-group .tab small{font-size:7px;letter-spacing:-.3px}}
+.brand-mark-icon{display:block;width:29px;height:29px;border-radius:9px;flex:none;box-shadow:0 2px 6px #214a371a}
+.todo-item.done .todo-check{background:#e7efe7;color:var(--green)}

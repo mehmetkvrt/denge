@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="RISE LIFE">
   <meta name="description" content="Alışkanlıklarını yönet, kişisel ekonomini RISE LIFE ile dengele.">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="extra.css">
@@ -18,7 +19,7 @@
 <body class="app-loading">
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#home" aria-label="RISE LIFE ana sayfa"><span class="brand-mark">R</span><span id="brandName">RISE LIFE</span></a><span id="appVersionTop" class="version-badge top-version">v1.3.1</span>
+      <a class="brand" href="#home" aria-label="RISE LIFE ana sayfa"><img class="brand-mark-icon" src="icon-180.png" alt=""><span id="brandName">RISE LIFE</span></a><span id="appVersionTop" class="version-badge top-version">v1.3.3</span>
       <div class="topbar-right"><span class="today" id="todayLabel"></span><button class="icon-btn" id="settingsBtn" aria-label="Ayarlar">☼</button></div>
     </header>
 
@@ -67,16 +68,16 @@
 
       <section class="page" id="page-settings" data-page="settings">
         <div class="page-title-row"><div><p class="eyebrow">VERİLERİN CİHAZINDA</p><h1 id="pageSettingsTitle">Ayarlar</h1></div></div>
-        <article class="panel settings-panel copy-settings"><details><summary><span><small class="eyebrow">KODSUZ DÜZENLEME</small><b>Uygulama yazıları</b></span><span class="summary-chevron">⌄</span></summary><p class="muted-copy">Aşağıdaki alanları değiştirip kaydet. Yazılar yalnızca bu cihazda saklanır.</p><div id="copyEditor" class="copy-editor"></div><div class="copy-actions"><button id="saveCopy" class="primary-btn">Yazıları kaydet</button><button id="resetCopy" class="secondary-btn">Varsayılanlara dön</button></div></details></article>
+
         <article class="panel settings-panel"><div><h2>Bakiye düzelt</h2><p class="muted-copy">Yeni toplam bakiyeyi gir. Aradaki fark, tarihli bir hareket olarak geçmişe eklenir.</p></div><div class="inline-setting"><input id="correctedBalance" type="number" inputmode="decimal" step="0.01" aria-label="Olması gereken toplam bakiye"><button id="correctBalance" class="secondary-btn">Düzelt</button></div><label class="setting-note-label">Not (isteğe bağlı)<input id="balanceNote" type="text" maxlength="100" placeholder="Örn. Önceki kaydı düzelttim"></label></article>
         <article class="panel settings-panel"><div><h2>Otomatik fiyat incelemesi</h2><p class="muted-copy">Fiyatlar en erken haftada bir, küçük adımlarla incelenir. Bu kişisel coin ekonomisinin kuralıdır; resmi enflasyon ölçümü değildir.</p></div><label class="setting-note-label">İnceleme tercihi<select id="priceMode"><option value="auto">Değişiklikleri otomatik uygula</option><option value="confirm">Değişiklikten önce sor</option><option value="off">Otomatik fiyat değişimini kapat</option></select></label></article>
         <article class="panel settings-panel"><div><h2>Yedekleme</h2><p class="muted-copy">JSON yedeği bu cihazdaki okunabilir verileri içerir. Yüklemeden önce önizleme ve güvenlik yedeği sunulur. Yedek dosyasını paylaşma. Cihazlar arasında otomatik eşitleme yoktur.</p></div><div class="setting-actions"><button id="exportData" class="secondary-btn">Yedeği indir</button><label class="secondary-btn file-label">Yedek yükle<input id="importData" type="file" accept="application/json,.json" hidden></label></div></article>
-        <article class="panel settings-panel"><div><div class="about-heading"><h2>RISE LIFE</h2><span id="appVersion" class="version-badge">Sürüm 1.3.0</span></div><p class="muted-copy">Verilerin bu cihazda saklanır. Güncellemeler geçmiş hareketlerini korur. iPhone’da Safari paylaş menüsünden “Ana Ekrana Ekle” seçeneğini kullanabilirsin.</p></div></article>
+        <article class="panel settings-panel"><div><div class="about-heading"><h2>RISE LIFE</h2><span id="appVersion" class="version-badge">Sürüm 1.3.2</span></div><p class="muted-copy">Verilerin bu cihazda saklanır. Güncellemeler geçmiş hareketlerini korur. iPhone’da Safari paylaş menüsünden “Ana Ekrana Ekle” seçeneğini kullanabilirsin.</p></div></article>
         <button id="resetData" class="danger-btn">Tüm verileri sil</button>
       </section>
     </main>
 
-    <nav class="tabbar" aria-label="Ana gezinme"><button class="tab active" data-tab="home"><span>⌂</span><small id="tabHome">Ana sayfa</small></button><button class="tab" data-tab="activities"><span>✦</span><small id="tabActivities">Alışkanlık</small></button><button class="tab" data-tab="store"><span>▣</span><small id="tabStore">Mağaza</small></button><button class="tab record-tab" data-tab="record"><span>＋</span><small id="tabRecord">Kaydet</small></button><button class="tab" data-tab="todo"><span>☑</span><small id="tabTodo">Yapılacak</small></button><button class="tab" data-tab="stats"><span>▥</span><small id="tabStats">Analiz</small></button></nav>
+    <nav class="tabbar" aria-label="Ana gezinme"><div class="tab-group left-group"><button class="tab active" data-tab="home"><span>⌂</span><small id="tabHome">Ana sayfa</small></button><button class="tab" data-tab="activities"><span>✦</span><small id="tabActivities">Alışkanlık</small></button><button class="tab" data-tab="store"><span>▣</span><small id="tabStore">Mağaza</small></button></div><button class="tab record-tab" data-tab="record"><span>＋</span><small id="tabRecord">Kaydet</small></button><div class="tab-group right-group"><button class="tab" data-tab="todo"><span>☑</span><small id="tabTodo">Yapılacak</small></button><button class="tab" data-tab="stats"><span>▥</span><small id="tabStats">Analiz</small></button></div></nav>
   </div>
 
   <dialog id="recordDialog" class="modal"><form method="dialog" id="recordForm"><button class="modal-close" aria-label="Kapat">×</button><p class="eyebrow">YENİ KAYIT</p><h2 id="recordTitle">Aktivite seç</h2><div id="recordContent"></div></form></dialog>
@@ -87,7 +88,7 @@
   <dialog id="priceReviewDialog" class="modal"><form method="dialog"><button class="modal-close" type="button" data-price-review-cancel aria-label="Kapat">×</button><p class="eyebrow">HAFTALIK FİYAT İNCELEMESİ</p><h2>Önerilen değişiklikler</h2><p class="muted-copy">Son 28 günlük kayıtlar ve benzer fiyatlar dikkate alındı. Bu kişisel ekonomi için kademeli önerilerdir.</p><div id="priceReviewSummary" class="backup-summary"></div><button class="primary-btn full" id="acceptPriceChanges" type="button">Önerileri uygula</button><button class="secondary-btn full" id="rejectPriceChanges" type="button">Mevcut fiyatları koru</button></form></dialog>
   <div id="updateNotice" class="update-notice" hidden><span>Yeni RISE LIFE sürümü hazır.</span><button type="button" id="reloadApp">Yenile</button></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script><script src="rise-life.js"></script>
+  <script src="metinler.js"></script><script src="app.js"></script><script src="rise-life.js"></script>
 </body>
 </html>
 
