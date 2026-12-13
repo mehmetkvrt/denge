@@ -11,6 +11,12 @@
 - Gelir, gider, dönem başı ve güncel bakiye, aktiviteye göre dönem ayrıntıları ve tam kayıt geçmişi, hedef/fiyat geçmişi ve fiyat değişimi sonrası kullanım karşılaştırması.
 - 7 gün, 30 gün, 3 ay, 12 ay ve tüm dönem için grafikler; uzun dönem grafikleri kaydırılabilir.
 - JSON yedekleme ve geri yükleme, çevrimdışı açılış, ana ekrana eklenebilir arayüz.
+- Mağaza işleminde toplam bedel ve işlem sonrası bakiye; eksi bakiye işlemi engellenmez.
+- Tarihli bakiye düzeltme hareketleri, aktivite arşivleme ve geri yükleme.
+- Yedek yüklemeden önce tarih, aktivite/hareket sayısı ve bakiye önizlemesi; güvenlik yedeği, değiştirme veya kimliğe göre birleştirme.
+- Hedef kartlarında kayan dönem tarihleri; fiyat değişikliği gerekçeleri, sonraki inceleme tarihi ve otomatik fiyat ayarları.
+- Günlük/haftalık/aylık grafik toplulaştırması ve grafik için metinsel özet.
+- YerelStorage'a ek olarak IndexedDB yansıması ve kayıt alanı hatasında görünür uyarı.
 
 ## Bilgisayarda açma
 
@@ -29,3 +35,9 @@ Fiyatlar haftada en fazla bir kez gözden geçirilir ve tek incelemede değişim
 Ekonomi baskısı sinyali, son 30 günlük gelir/gider ve mevcut bakiyeye dayalı bir kişisel puan dengesi sezgisidir. Fiyat endeksi her aktif öğenin güncel birim fiyatını kendi başlangıç fiyatına oranlayıp eşit ağırlıkla toplar; resmi tüketici enflasyonu ölçümü değildir. Fiyat değişikliğinin ardından 14 günlük kullanım miktarı, önceki 14 günle karşılaştırılır; bu karşılaştırma gözlemseldir ve tek başına nedensellik kanıtlamaz.
 
 İki 14 günlük pencerede de en az iki kayıt varsa fiyat tepkisi sonraki haftalık adımı etkiler: beklenen yöndeki tepki adımı dörtte bir yavaşlatır; zayıf tepki küçük bir ek düzeltme doğurabilir. Her durumda haftalık toplam fiyat değişimi %8 sınırını aşmaz.
+
+Fiyat inceleme tercihi Ayarlar'dan otomatik uygulama, değişiklik öncesi onay veya otomatik değişimi kapatma olarak seçilebilir. En az iki hareket olmadan fiyat değişmez. Bu değerlendirmeler yalnızca kişisel puan sistemi içindir.
+
+## Veri ve yedek güvenliği
+
+Veriler bu tarayıcıda kalır ve sunucuya gönderilmez. Uygulama veriyi localStorage'da tutup IndexedDB'ye ek bir kopya yazar; bu, tarayıcı/site verilerinin silinmesine karşı kesin koruma sağlamaz. JSON dosyası okunabilir olduğundan paylaşılmamalıdır. Yükleme önizlemesi yanlış dosyanın fark edilmesine yardımcı olur; “yerine koy” öncesi mevcut durum ayrıca indirilir. Birleştirme hareket kimliklerine göre tekrarları atlar. iPhone ve PC arasında otomatik eşitleme yoktur.
