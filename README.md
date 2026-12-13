@@ -41,3 +41,8 @@ Fiyat inceleme tercihi Ayarlar'dan otomatik uygulama, değişiklik öncesi onay 
 ## Veri ve yedek güvenliği
 
 Veriler bu tarayıcıda kalır ve sunucuya gönderilmez. Uygulama veriyi localStorage'da tutup IndexedDB'ye ek bir kopya yazar; bu, tarayıcı/site verilerinin silinmesine karşı kesin koruma sağlamaz. JSON dosyası okunabilir olduğundan paylaşılmamalıdır. Yükleme önizlemesi yanlış dosyanın fark edilmesine yardımcı olur; “yerine koy” öncesi mevcut durum ayrıca indirilir. Birleştirme hareket kimliklerine göre tekrarları atlar. iPhone ve PC arasında otomatik eşitleme yoktur.
+
+## Sürüm
+
+Uygulama içindeki Ayarlar > Bu uygulama bölümünde görünen sürüm etiketi app.js içindeki APP_VERSION değerinden gelir. Yeni sürüm yayımlarken bu değeri ve sw.js önbellek anahtarını artır.
+

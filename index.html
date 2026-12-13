@@ -54,7 +54,7 @@
         <article class="panel settings-panel"><div><h2>Bakiye düzelt</h2><p class="muted-copy">Yeni toplam bakiyeyi gir. Aradaki fark, tarihli bir hareket olarak geçmişe eklenir.</p></div><div class="inline-setting"><input id="correctedBalance" type="number" inputmode="decimal" step="0.01" aria-label="Olması gereken toplam bakiye"><button id="correctBalance" class="secondary-btn">Düzelt</button></div><label class="setting-note-label">Not (isteğe bağlı)<input id="balanceNote" type="text" maxlength="100" placeholder="Örn. Önceki kaydı düzelttim"></label></article>
         <article class="panel settings-panel"><div><h2>Otomatik fiyat incelemesi</h2><p class="muted-copy">Fiyatlar en erken haftada bir, küçük adımlarla incelenir. Bu kişisel puan ekonomisinin kuralıdır; resmi enflasyon ölçümü değildir.</p></div><label class="setting-note-label">İnceleme tercihi<select id="priceMode"><option value="auto">Değişiklikleri otomatik uygula</option><option value="confirm">Değişiklikten önce sor</option><option value="off">Otomatik fiyat değişimini kapat</option></select></label></article>
         <article class="panel settings-panel"><div><h2>Yedekleme</h2><p class="muted-copy">JSON yedeği bu cihazdaki okunabilir verileri içerir. Yüklemeden önce önizleme ve güvenlik yedeği sunulur. Yedek dosyasını paylaşma. Cihazlar arasında otomatik eşitleme yoktur.</p></div><div class="setting-actions"><button id="exportData" class="secondary-btn">Yedeği indir</button><label class="secondary-btn file-label">Yedek yükle<input id="importData" type="file" accept="application/json,.json" hidden></label></div></article>
-        <article class="panel settings-panel"><div><h2>Bu uygulama</h2><p class="muted-copy">Denge, verilerini yalnızca bu cihazdaki tarayıcıda saklar. Ücretsiz ve çevrimdışı çalışır. iPhone’da Safari paylaş menüsünden “Ana Ekrana Ekle” seçeneğini kullanabilirsin.</p></div></article>
+        <article class="panel settings-panel"><div><div class="about-heading"><h2>Bu uygulama</h2><span id="appVersion" class="version-badge">Sürüm 1.0.0</span></div><p class="muted-copy">Denge, verilerini yalnızca bu cihazdaki tarayıcıda saklar. Ücretsiz ve çevrimdışı çalışır. iPhone’da Safari paylaş menüsünden “Ana Ekrana Ekle” seçeneğini kullanabilirsin.</p></div></article>
         <button id="resetData" class="danger-btn">Tüm verileri sil</button>
       </section>
     </main>
@@ -72,3 +72,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+

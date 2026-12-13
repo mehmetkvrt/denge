@@ -1,3 +1,4 @@
+const APP_VERSION='1.0.0';
 const DB_KEY='denge-economy-v1';
 const starterActivities=[
   {id:'book',name:'Kitap okumak',category:'good',type:'minute',price:2,originalPrice:2,target:150,targetPeriod:'week',icon:'▤'},
@@ -28,7 +29,7 @@ function activityRate(a){const unit=a.type==='minute'?'dk':a.type==='count'?'ade
 function periodTitle(p){return p==='day'?'son 24 saat':p==='month'?'son 30 gün':'son 7 gün'}
 function amountLabel(a,q){return a.type==='minute'?`${money(q)} dk`:a.type==='count'?`${money(q)} adet`:'Tek seferlik'}
 function economySnapshot(){const recent=state.logs.filter(l=>l.timestamp>Date.now()-30*86400000&&l.kind!=='balance-adjustment'),income=recent.filter(l=>l.category==='good').reduce((s,l)=>s+l.amount,0),expenses=recent.filter(isExpense).reduce((s,l)=>s+l.amount,0),balance=balanceNow(),prices=state.activities.filter(a=>!a.archived).map(a=>{const base=Number(a.originalPrice)||Number(a.priceHistory?.[0]?.price)||a.price;return base>0?a.price/base:1}),priceIndex=prices.length?prices.reduce((s,x)=>s+x,0)/prices.length*100:100;let pressure='balanced',pressureLabel='DENGELİ';if(recent.length>=3&&income>0&&balance>Math.max(income*2,expenses*2)){pressure='surplus';pressureLabel='ENFLASYON BASKISI'}else if(recent.length>=3&&expenses>income*1.25&&balance<expenses*2){pressure='scarcity';pressureLabel='DEFLASYON RİSKİ'}return {income,expenses,balance,priceIndex,priceChange:priceIndex-100,pressure,pressureLabel,recentCount:recent.length}}
-function render(){renderHome();renderActivities();renderStats();document.getElementById('todayLabel').textContent=new Intl.DateTimeFormat('tr-TR',{weekday:'short',day:'numeric',month:'short'}).format(new Date());document.getElementById('correctedBalance').value=String(balanceNow());document.getElementById('priceMode').value=state.priceMode||'auto'}
+function render(){document.getElementById('appVersion').textContent='Sürüm '+APP_VERSION;renderHome();renderActivities();renderStats();document.getElementById('todayLabel').textContent=new Intl.DateTimeFormat('tr-TR',{weekday:'short',day:'numeric',month:'short'}).format(new Date());document.getElementById('correctedBalance').value=String(balanceNow());document.getElementById('priceMode').value=state.priceMode||'auto'}
 function renderHome(){
  const balance=balanceNow(),week=state.logs.filter(l=>l.timestamp>=weekStart()).reduce((s,l)=>s+signedValue(l),0);
  document.getElementById('balance').textContent=money(balance);document.getElementById('balance').classList.toggle('balance-negative',balance<0);document.getElementById('weekNet').textContent=`Bu hafta ${week>0?'+':''}${money(week)} puan`;
@@ -164,6 +165,7 @@ document.getElementById('acceptPriceChanges').addEventListener('click',()=>resol
 
 async function bootstrap(){let hasLocal=false;try{hasLocal=!!localStorage.getItem(DB_KEY)}catch{}if(!hasLocal){const raw=await readIndexedMirror();if(raw){try{state=validateBackup(JSON.parse(raw))}catch(error){console.error('Denge local mirror recovery failed',error)}}}document.body.classList.remove('app-loading');if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});if(state.activities.some(a=>!a.archived&&Date.now()-(state.activityReviews[a.id]||a.createdAt||0)>=7*86400000))reviewPrices(false);else{render();showTargetPrompt()}}
 bootstrap()
+
 
 
 

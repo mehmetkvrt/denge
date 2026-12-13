@@ -6,3 +6,4 @@
 .update-notice{position:fixed;z-index:1001;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100% - 28px);padding:10px 12px 10px 16px;background:#1e2923;color:white;border-radius:14px;box-shadow:0 10px 30px #1e292344;font-size:12px}.update-notice[hidden]{display:none}.update-notice button{border:0;border-radius:9px;background:#e4eee6;color:#1e5338;padding:8px 12px;font-weight:700}
 .app-loading .app-shell{visibility:hidden}
 #balance.balance-negative{color:var(--red)}
+.about-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.about-heading h2{margin:0}.version-badge{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid #dbe8dd;border-radius:999px;background:#eff6ef;color:#35684b;font-size:10px;font-weight:700;letter-spacing:.25px;white-space:nowrap}
