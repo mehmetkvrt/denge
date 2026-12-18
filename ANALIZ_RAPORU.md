@@ -12,26 +12,19 @@ Uygulama, başlangıç bakiyesini hareketlerden ayrı saklar. Güncel bakiye şu
 
 Her hareket kendi birim fiyatını ve miktarını saklar. Tutar `birim fiyat × miktar` olarak kaydedilir. Dakikalık kayıtta miktar dakika, adetli kayıtta adet, tek seferlik kayıtta 1'dir. Sonradan hareket düzenlenir veya silinirse bakiye bu kayıtların yeni hâlinden tekrar hesaplanır.
 
-## 2. Seviye nasıl hesaplanır?
+## 2. Seviye ve XP
 
-Seviye, uygulama açıldığından beri iyi alışkanlıklardan kazanılmış toplam coin ile belirlenir. Harcamalar, kötü alışkanlık cezaları ve bakiye düzeltmeleri bu toplamı azaltmaz.
+İyi alışkanlıklar dakika başına 1, adet başına 5, tek seferlik kayıtta 25 XP verir. Her aktivitenin bir günlük temel kazancı en fazla 120 XP olur. Üçüncü ardışık günden itibaren 5 XP, en az yedi takvim günü aradan sonra dönüşte 10 XP eklenir. Kayda yazılan günlük hedefe erişilirse 10 XP daha verilir. Günlük bonus toplamı aktivite başına 15 XP ile sınırlıdır. Eski hareketlerde günlük hedef bilgisi yoksa hedef bonusu uygulanmaz.
 
-- Seviye 2 için toplam kazanım: 100 coin.
-- Seviye 3 için toplam kazanım: 201 coin (100 + 101).
-- Seviye 4 için toplam kazanım: 303,01 coin (100 + 101 + 102,01).
-- Sonraki her seviyenin gerekli ek kazanımı bir önceki seviyenin gereksiniminin %1 üstüne çıkar.
+Seviye 2 eşiği 100 XP. Her sonraki aralık %1 büyür. Geçmiş düzenlendiğinde XP yeniden hesaplanır. Fiyatlar XP miktarını belirlemez.
 
-Seviye çubuğu, mevcut seviye eşiği ile bir sonraki eşik arasındaki ilerlemeyi gösterir. Örneğin seviye 2'de 151 coin varsa 100 ile 201 arasındaki aralığın 51 coinlik kısmı tamamlanmıştır.
+## 3. Seri
 
-## 3. Seri (streak) nasıl sayılır?
-
-Bir aktivitenin kaydı, yerel takvim gününe göre sayılır. Bugün kayıt varsa seri bugünden; bugün kayıt yok ama dün varsa dün üzerinden devam eder. Arada kayıtsız bir gün olduğunda seri sıfırlanır. Seri etiketi ilk iki günde gösterilmez; 3 ardışık gün tamamlandığında görünür.
-
-Ana sayfadaki rozet, mağaza dışındaki aktiviteler arasından en uzun güncel seriyi gösterir; bu da 3 günden küçükse gizlenir.
+Yerel takvimde iyi alışkanlık kaydedilen ardışık günler üçüncü günden itibaren rozet kazanır. Kötü alışkanlıklarda yalnızca gün sonunda uzak durulduğu onaylanan ve kullanım kaydı olmayan günler sayılır. Mağaza işlemlerine seri verilmez.
 
 ## 4. Hedef ve fiyat değerlendirmesi nasıl çalışır?
 
-Fiyat incelemesi bir aktivite için en erken 7 günde bir yapılır. Sistem en yeni 14 günlük dönemi, hemen önceki 14 günlük dönemle karşılaştırır. Yeni dönemde en az 2 kayıt yoksa fiyat hareketi önerilmez. Hedefler bu karşılaştırmada 14 güne çevrilir:
+Fiyat incelemesi bir aktivite için en erken 7 günde bir yapılır. Varsayılan olarak sistem en yeni 14 günlük dönemi, hemen önceki 14 günlük dönemle karşılaştırır. Yeni dönemde en az 2 kayıt yoksa fiyat hareketi önerilmez. Hedefler bu karşılaştırmada 14 güne çevrilir:
 
 - Günlük hedef × 14
 - Haftalık hedef × 2
@@ -40,7 +33,7 @@ Fiyat incelemesi bir aktivite için en erken 7 günde bir yapılır. Sistem en y
 ### Hedefi olan iyi alışkanlık
 
 - Son 14 gündeki miktar, 14 günlük hedefin %80'inin altındaysa fiyat yaklaşık %6 artabilir.
-- Miktar hedefin %130'unu aşmışsa ve önceki dönemde de en az 2 kayıtla hedefin %115'inden fazlası görülmüşse fiyat yaklaşık %4 düşebilir.
+- İyi alışkanlığın fiyatı otomatik olarak düşmez.
 
 ### Hedefi olan kötü alışkanlık
 
@@ -51,7 +44,7 @@ Fiyat incelemesi bir aktivite için en erken 7 günde bir yapılır. Sistem en y
 
 Önceki 14 günde en az 2 kayıt bulunması gerekir.
 
-- İyi alışkanlıkta kullanım önceki döneme göre %5'ten az artmışsa fiyat yaklaşık %4 artabilir; %30'dan fazla artmışsa yaklaşık %2 düşebilir.
+- İyi alışkanlıkta kullanım önceki döneme göre %5'ten az artmışsa fiyat yaklaşık %4 artabilir.
 - Kötü alışkanlıkta kullanım önceki döneme göre en az %95 seviyesinde kalmışsa maliyet yaklaşık %5 artabilir; %70'in altına inmişse yaklaşık %2,5 düşebilir.
 
 ### Mağaza ürünü
@@ -63,9 +56,9 @@ Talep, ürünün kayıtlarındaki miktar toplamıyla ölçülür. Ürün türü 
 
 ### Fiyatların birbirine ve genel bakiyeye göre ayarlanması
 
-Sistem aynı kategori ve türdeki aktif öğelerin ortanca birim fiyatını karşılaştırma noktası olarak alır. Güncel fiyat ortancanın 1,5 katından yüksekse yaklaşık %1 azaltıcı; 0,67 katından düşükse yaklaşık %1 artırıcı düzeltme eklenebilir.
+Sistem inceleme başında aynı kategori, zorluk, grup ve türdeki aktif öğelerin ortanca birim fiyatını karşılaştırma noktası olarak alır. Güncel fiyat ortancanın 1,5 katından yüksekse yaklaşık %1 azaltıcı; 0,67 katından düşükse yaklaşık %1 artırıcı düzeltme eklenebilir.
 
-Son 30 günlük gelir/gider ve güncel bakiye bir ekonomi sinyali oluşturur. En az 3 gerçek hareketten sonra bakiye, son 30 günlük gelirin iki katını ve giderin iki katını da aşıyorsa "coin birikimi" sinyali oluşabilir. Gider gelirden %25'ten fazla yüksek ve bakiye giderin iki katından düşükse "coin yetersizliği" sinyali oluşabilir. Bu sinyaller iyi alışkanlık ödüllerini ve harcama maliyetlerini küçük ters yönlerde ayarlamaya çalışır.
+Son 30 günlük gelir/gider ve birikim dışındaki bakiye bir ekonomi sinyali oluşturur. En az 3 gerçek hareketten sonra bakiye, son 30 günlük gelirin iki katını ve giderin iki katını da aşıyorsa "coin birikimi" sinyali oluşabilir. Gider gelirden %25'ten fazla yüksek ve bakiye giderin iki katından düşükse "coin yetersizliği" sinyali oluşabilir. Bu sinyaller iyi alışkanlık ödüllerini ve harcama maliyetlerini küçük ters yönlerde ayarlamaya çalışır.
 
 Bir fiyat değişikliği tek incelemede en fazla %8 ile sınırlıdır. Kullanıcı Ayarlar'dan otomatik uygulama, uygulamadan önce onay veya otomatik değişimi kapatma seçeneklerinden birini seçebilir. Onay seçeneğinde öneri kullanıcının kararını bekler.
 
@@ -89,4 +82,12 @@ Ana sayfadaki son hareketler, tarihe göre en yeni 8 hareketle sınırlıdır; t
 
 Arşivlenmiş bir aktivite kalıcı silindiğinde aktivite kartı ve ona bağlı hedef/aktivite fiyat ayarları kaldırılır. Daha önce yapılmış hareket kayıtları silinmez; bu kayıtlar analiz toplamlarında ve hareket geçmişinde kalır. Silme öncesi onay penceresi bu sonucu açıklar.
 
-Kayıtlar cihazın tarayıcı saklama alanında tutulur; JSON yedeği ayrı bir güvenlik kopyasıdır. Bu rapordaki arayüz/metin düzenlemeleri kayıt şemasını veya mevcut hareketleri değiştirmez. Telefon ile bilgisayar arasında otomatik eşitleme yoktur.
+Kayıtlar cihazın tarayıcı saklama alanında tutulur; JSON yedeği ayrı bir güvenlik kopyasıdır. IndexedDB güncel ve önceki sürümü, localStorage ikinci kopyayı tutar. Telefon ile bilgisayar arasında otomatik eşitleme yoktur.
+
+## 8. İsteğe bağlı kurallar
+
+Tamamlanan haftalar seçeneğinde pazartesi başlayan son iki tam hafta karşılaştırılır. Hedefler yedi güne ölçeklenir. Her inceleme başlangıç fiyatlarını kullanır. Sonuç iki ondalık basamağa yuvarlanıp %8 sınırı içinde tutulur. Uygun adım yoksa fiyat sabit kalır. Onaylı modda seçimler ayrı ayrı uygulanır.
+
+Mağazada serbest mod eksi bakiyeye izin verir. Dengeli mod borç limitini, disiplinli mod sıfır sınırını kullanır. Kötü alışkanlık kayıtları borç nedeniyle engellenmez. Kullanılabilir bakiye toplam bakiyeden ayrılan birikimin çıkarılmasıyla bulunur.
+
+Hareketler ekranında tam geçmiş sayfalar hâlinde gösterilir. Aktivite neti gelirden gider çıkarılarak bulunur. Toplam bakiye değişiminde düzeltmeler de sayılır. Ağırlıklı fiyat endeksinde son 30 günün her eşleşen hareketi bir oy alır. Gider senaryosu geçmiş 30 günlük toplamları kullanır ve kalıcı değişiklik yapmaz.

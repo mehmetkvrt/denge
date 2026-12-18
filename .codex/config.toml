@@ -1,0 +1,5 @@
+[features]
+hooks = true
+
+[sandbox_workspace_write]
+writable_roots = ["C:\\Users\\mehme\\OneDrive\\Desktop\\YapayZeka\\İkinci Beyin", "C:\\Users\\mehme\\AppData\\Local\\beyin-v3\\d0b0107e2e8668e0"]

@@ -1,174 +1,613 @@
-const APP_VERSION='1.0.1';
-const DB_KEY='denge-economy-v1';
-const starterActivities=[
-  {id:'book',name:'Kitap okumak',category:'good',type:'minute',price:2,originalPrice:2,target:150,targetPeriod:'week',icon:'📚'},
-  {id:'smoke',name:'Sigara içmek',category:'bad',type:'count',price:10,originalPrice:10,target:10,targetPeriod:'week',icon:'🚬'},
-  {id:'journal',name:'Günlük tutmak',category:'good',type:'once',price:25,originalPrice:25,target:5,targetPeriod:'week',icon:'✍️'},
-  {id:'game',name:'Oyun oynamak',category:'store',type:'minute',price:5,originalPrice:5,target:null,targetPeriod:'week',icon:'🎮'}
+const APP_VERSION = VERSION;
+const DB_KEY = 'denge-economy-v1';
+const starterActivities = [
+  {
+    id: 'book',
+    name: 'Kitap okumak',
+    category: 'good',
+    type: 'minute',
+    price: 2,
+    originalPrice: 2,
+    target: 150,
+    targetPeriod: 'week',
+    icon: '📚',
+  },
+  {
+    id: 'smoke',
+    name: 'Sigara içmek',
+    category: 'bad',
+    type: 'count',
+    price: 10,
+    originalPrice: 10,
+    target: 10,
+    targetPeriod: 'week',
+    icon: '🚬',
+  },
+  {
+    id: 'journal',
+    name: 'Günlük tutmak',
+    category: 'good',
+    type: 'once',
+    price: 25,
+    originalPrice: 25,
+    target: 5,
+    targetPeriod: 'week',
+    icon: '✍️',
+  },
+  {
+    id: 'game',
+    name: 'Oyun oynamak',
+    category: 'store',
+    type: 'minute',
+    price: 5,
+    originalPrice: 5,
+    target: null,
+    targetPeriod: 'week',
+    icon: '🎮',
+  },
 ];
-const categoryNames={good:'İyi alışkanlıklar',bad:'Kötü alışkanlıklar',store:'Mağaza'};
-const typeNames={minute:'Dakikalık',count:'Adetli',once:'Tek seferlik'};
-const money=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(Number(n)||0);
-const formatSigned=n=>`${n<0?'−':n>0?'+':''}${money(Math.abs(Number(n)||0))}`;
-const shortDate=d=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short'}).format(new Date(d));
-const dayKey=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
-const uid=()=>`${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}`;
-let state=loadState(), currentFilter='all', selectedActivity=null,toastTimer,pendingBackup=null,pendingActivityBackup=null;
-function loadState(){try{const s=JSON.parse(localStorage.getItem(DB_KEY));if(s&&Array.isArray(s.activities)&&Array.isArray(s.logs)){s.activities=s.activities.map(a=>({...a,icon:({'✦':'🌱','⌁':'⚠️','◉':'🛍️'}[a.icon]||a.icon),target:Number(a.target)===0?null:a.target,archived:!!a.archived,originalPrice:Number(a.originalPrice)||Number(a.priceHistory?.[0]?.price)||Number(a.price),priceHistory:Array.isArray(a.priceHistory)?a.priceHistory:[]}));s.logs=s.logs.map(l=>({...l,id:l.id||`legacy-${l.timestamp}-${l.activityId||l.kind||'event'}-${l.quantity||l.amount}`}));return {...s,schemaVersion:2,openingBalance:Number.isFinite(Number(s.openingBalance))?Number(s.openingBalance):Number(s.startingBalance)||0,activityReviews:s.activityReviews||{},priceHistory:Array.isArray(s.priceHistory)?s.priceHistory:[],priceMode:['auto','confirm','off'].includes(s.priceMode)?s.priceMode:'auto'}}}catch{}return {schemaVersion:2,activities:structuredClone(starterActivities).map(a=>({...a,createdAt:Date.now(),priceHistory:[{date:Date.now(),price:a.price,reason:'Başlangıç fiyatı'}]})),logs:[],openingBalance:0,activityReviews:{},priceHistory:[],priceMode:'auto'}}
-function indexedMirror(value){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(Error('IndexedDB unavailable'));return}const request=indexedDB.open('denge-local-v1',1);request.onupgradeneeded=()=>request.result.createObjectStore('state');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result,tx=db.transaction('state','readwrite');tx.objectStore('state').put(value,'current');tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)}}})}
-function readIndexedMirror(){return new Promise(resolve=>{if(!('indexedDB'in window)){resolve(null);return}const request=indexedDB.open('denge-local-v1',1);request.onupgradeneeded=()=>request.result.createObjectStore('state');request.onerror=()=>resolve(null);request.onsuccess=()=>{const db=request.result,tx=db.transaction('state','readonly'),get=tx.objectStore('state').get('current');get.onsuccess=()=>{db.close();resolve(get.result||null)};get.onerror=()=>{db.close();resolve(null)}}})}
-function save(){state.schemaVersion=2;const snapshot=JSON.stringify(state);let localSaved=true;try{localStorage.setItem(DB_KEY,snapshot);document.body.classList.remove('storage-error')}catch(error){localSaved=false;document.body.classList.add('storage-error');console.error('Denge localStorage write failed',error)}indexedMirror(snapshot).then(()=>{if(!localSaved){document.body.classList.remove('storage-error');toast('Kayıt tarayıcı yedeğine alındı. İlk fırsatta JSON yedeği indir.')}}).catch(error=>{if(!localSaved){document.body.classList.add('storage-error');toast('Veri kaydedilemiyor. Hemen yedek indir.')}console.error('Denge IndexedDB mirror failed',error)})}
-function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
-function signedValue(log){if(log.kind==='balance-adjustment')return Number(log.balanceDelta)||0;return log.category==='good'?Number(log.amount)||0:-Number(log.amount||0)}
-function isExpense(log){return log.category==='bad'||log.category==='store'}
-function balanceNow(){return Number(state.openingBalance||0)+state.logs.reduce((sum,l)=>sum+signedValue(l),0)}
-function balanceAfter(activity,amount){return balanceNow()+(activity.category==='good'?amount:-amount)}
-function weekStart(date=new Date()){const d=new Date(date);d.setHours(0,0,0,0);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getTime()}
-function categoryIcon(a){return esc(a.icon||({good:'✦',bad:'⌁',store:'◉'}[a.category]))}
-function activityRate(a){const unit=a.type==='minute'?'dk':a.type==='count'?'adet':'işlem';return `${money(a.price)} coin / ${unit}`}
-function periodTitle(p){return p==='day'?'son 24 saat':p==='month'?'son 30 gün':'son 7 gün'}
-function amountLabel(a,q){return a.type==='minute'?`${money(q)} dk`:a.type==='count'?`${money(q)} adet`:'Tek seferlik'}
-function economySnapshot(){const recent=state.logs.filter(l=>l.timestamp>Date.now()-30*86400000&&l.kind!=='balance-adjustment'),income=recent.filter(l=>l.category==='good').reduce((s,l)=>s+l.amount,0),expenses=recent.filter(isExpense).reduce((s,l)=>s+l.amount,0),balance=balanceNow(),prices=state.activities.filter(a=>!a.archived).map(a=>{const base=Number(a.originalPrice)||Number(a.priceHistory?.[0]?.price)||a.price;return base>0?a.price/base:1}),priceIndex=prices.length?prices.reduce((s,x)=>s+x,0)/prices.length*100:100;let pressure='balanced',pressureLabel='DENGELİ';if(recent.length>=3&&income>0&&balance>Math.max(income*2,expenses*2)){pressure='surplus';pressureLabel='ENFLASYON BASKISI'}else if(recent.length>=3&&expenses>income*1.25&&balance<expenses*2){pressure='scarcity';pressureLabel='DEFLASYON RİSKİ'}return {income,expenses,balance,priceIndex,priceChange:priceIndex-100,pressure,pressureLabel,recentCount:recent.length}}
-function render(){document.getElementById('appVersion').textContent='Sürüm '+APP_VERSION;document.getElementById('appVersionTop').textContent='v'+APP_VERSION;if(window.riseLife)window.riseLife.render();else{renderHome();renderActivities();renderStats()}document.getElementById('todayLabel').textContent=new Intl.DateTimeFormat('tr-TR',{weekday:'short',day:'numeric',month:'short'}).format(new Date());document.getElementById('correctedBalance').value=String(balanceNow());document.getElementById('priceMode').value=state.priceMode||'auto'}
-function renderHome(){
- const balance=balanceNow(),week=state.logs.filter(l=>l.timestamp>=weekStart()).reduce((s,l)=>s+signedValue(l),0);
- document.getElementById('balance').textContent=money(balance);document.getElementById('balance').classList.toggle('balance-negative',balance<0);document.getElementById('weekNet').textContent=`Bu hafta ${week>0?'+':''}${money(week)} coin`;
- const economy=economySnapshot();document.getElementById('economyStatus').textContent=balance<0?'EKSİ BAKİYE':economy.pressureLabel;
- document.getElementById('balanceTrend').textContent=state.logs.length?`${state.logs.length} işlem kaydedildi`:'Henüz hareket yok';
- const days=new Set(state.logs.map(l=>dayKey(l.timestamp)));document.getElementById('activeDays').textContent=days.size;
- const list=document.getElementById('quickList');const quick=state.activities.filter(a=>!a.archived).slice(0,6);list.innerHTML=quick.map(a=>`<button class="quick-card" data-record="${esc(a.id)}"><div class="quick-card-top"><span class="activity-icon ${a.category}">${categoryIcon(a)}</span><span class="quick-price">${money(a.price)} coin</span></div><h3>${esc(a.name)}</h3><p>${typeNames[a.type]} · ${a.category==='good'?'+':'−'} ${a.type==='minute'?'/ dk':a.type==='count'?'/ adet':'/ işlem'}</p></button>`).join('');
- document.getElementById('homeEmpty').classList.toggle('hidden',quick.length>0);
- const feed=state.logs.slice().sort((a,b)=>b.timestamp-a.timestamp).slice(0,5);document.getElementById('recentFeed').innerHTML=feed.map(feedRow).join('')||'';if(window.riseLife)window.riseLife.decorateHome();
+const categoryNames = { good: 'İyi alışkanlıklar', bad: 'Kötü alışkanlıklar', store: 'Mağaza' };
+const typeNames = { minute: 'Dakikalık', count: 'Adetli', once: 'Tek seferlik' };
+const money = (n) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(Number(n) || 0);
+const formatSigned = (n) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${money(Math.abs(Number(n) || 0))}`;
+const shortDate = (d) =>
+  new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' }).format(new Date(d));
+const dayKey = (d) => {
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+};
+const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+let state = freshState(),
+  currentFilter = 'all',
+  selectedActivity = null,
+  toastTimer,
+  pendingBackup = null,
+  pendingActivityBackup = null;
+function toast(message, undoId) {
+  const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+  if (dialog) {
+    let error = dialog.querySelector('.field-error');
+    if (!error) {
+      error = document.createElement('p');
+      error.className = 'field-error';
+      error.setAttribute('role', 'alert');
+    }
+    const input =
+      dialog.querySelector('input:invalid,select:invalid,input:focus,select:focus') ||
+      dialog.querySelector('#recordQty') ||
+      dialog.querySelector('button.primary-btn');
+    if (input?.matches('input,select')) (input.closest('label') || input).after(error);
+    else if (input) input.before(error);
+    else dialog.prepend(error);
+    error.textContent = message;
+    error.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  if (undoId) {
+    const undo = document.createElement('button');
+    undo.textContent = 'Geri al';
+    undo.onclick = () => {
+      const i = state.logs.findIndex((l) => l.id === undoId);
+      if (i >= 0) {
+        removeLogAt(i);
+        save();
+        render();
+        toast('Hareket geri alındı.');
+      }
+    };
+    el.append(undo);
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), undoId ? 5500 : 3500);
 }
-function feedRow(l){const value=signedValue(l),positive=value>=0,adjust=l.kind==='balance-adjustment';return `<div class="feed-row"><span class="feed-icon ${adjust?'adjustment':positive?'':'negative'}">${adjust?'↔':l.category==='good'?'✦':l.category==='bad'?'⌁':'◉'}</span><div class="feed-main"><b>${esc(l.name)}</b><small>${adjust?esc(l.note||'Bakiye düzeltmesi'):amountLabel({type:l.type},l.quantity)} · ${shortDate(l.timestamp)}</small></div><span class="feed-amount ${adjust?'adjustment':positive?'positive':'negative'}">${value>0?'+':value<0?'−':''}${money(Math.abs(value))}</span></div>`}
-function renderActivities(){const archivedFilter=currentFilter==='archived',cats=currentFilter==='all'?['good','bad','store']:archivedFilter?['archived']:[currentFilter];document.getElementById('activityGroups').innerHTML=cats.map(cat=>{const items=state.activities.filter(a=>archivedFilter?!!a.archived:!a.archived&&a.category===cat);if(!items.length)return '';return `<section><div class="group-title">${archivedFilter?'ARŞİVLENENLER':categoryNames[cat].toUpperCase()} · ${items.length}</div>${items.map(a=>`<div class="activity-item"><span class="activity-icon ${a.category}">${categoryIcon(a)}</span><div class="activity-detail"><b>${esc(a.name)}</b><small>${typeNames[a.type]}${a.target!==null&&a.target!==undefined?' · '+money(a.target)+' / '+periodTitle(a.targetPeriod||'week'):''}${a.archived?' · Arşivlendi':''}</small></div><div class="activity-rate"><b>${money(a.price)}</b><small>coin / ${a.type==='minute'?'dk':a.type==='count'?'adet':'işlem'}</small></div><button class="mini-icon" aria-label="Düzenle" data-edit="${esc(a.id)}">✎</button>${a.archived?`<button class="secondary-btn small" data-restore="${esc(a.id)}">Geri yükle</button>`:`<button class="mini-icon remove-icon" aria-label="Arşivle" data-remove="${esc(a.id)}">×</button><button class="primary-btn small" data-record="${esc(a.id)}">Kaydet</button>`}</div>`).join('')}</section>`}).join('')||`<div class="empty-hint">${archivedFilter?'Arşivlenmiş aktivite yok.':'Bu kategoride henüz aktivite yok. “＋ Ekle” ile oluştur.'}</div>`}
-function getPeriodLogs(a,start,end){return state.logs.filter(l=>l.activityId===a.id&&l.timestamp>=start&&l.timestamp<end)}
-function getObservedPriceResponse(a,now=Date.now()){const changes=state.priceHistory.filter(x=>x.id===a.id&&Number.isFinite(Number(x.from))&&Number.isFinite(Number(x.to))).sort((x,y)=>y.date-x.date),change=changes[0];if(!change||now<change.date+14*86400000)return null;const before=getPeriodLogs(a,change.date-14*86400000,change.date),after=getPeriodLogs(a,change.date,change.date+14*86400000),beforeRows=before.filter(l=>l.type===a.type),afterRows=after.filter(l=>l.type===a.type);if(beforeRows.length<2||afterRows.length<2)return null;const beforeQty=beforeRows.reduce((s,l)=>s+l.quantity,0),afterQty=afterRows.reduce((s,l)=>s+l.quantity,0);if(!beforeQty)return null;return {priceDirection:Math.sign(change.to-change.from),usageChange:(afterQty-beforeQty)/beforeQty};}
-function renderStats(){
- const period=document.getElementById('periodSelect').value;const cutoff=period==='all'?0:Date.now()-Number(period)*86400000;const logs=state.logs.filter(l=>l.timestamp>=cutoff),good=logs.filter(l=>l.category==='good').reduce((s,l)=>s+l.amount,0),bad=logs.filter(l=>l.category==='bad').reduce((s,l)=>s+l.amount,0),store=logs.filter(l=>l.category==='store').reduce((s,l)=>s+l.amount,0),expenses=bad+store,net=good-expenses,adjustments=logs.filter(l=>l.kind==='balance-adjustment').reduce((s,l)=>s+Number(l.balanceDelta||0),0);
- const periodNet=logs.reduce((s,l)=>s+signedValue(l),0),openingBalance=period==='all'?Number(state.openingBalance||0):balanceNow()-periodNet;const stats=[['Coin kazanımı',good,'green'],['Toplam harcama',expenses,'red'],['Net değişim',net,net>=0?'green':'red'],['Dönem sonu bakiyesi',balanceNow(),''],['Kötü alışkanlık',bad,'red'],['Mağaza',store,'red'],['Dönem başı bakiyesi',openingBalance,''],['Bakiye düzeltmeleri',adjustments,adjustments>=0?'green':'red'],['Hareket sayısı',logs.length,'']];document.getElementById('statsGrid').innerHTML=stats.map(([t,v,c])=>`<div class="stat-card"><small>${t}</small><b class="${c}">${t==='Hareket sayısı'?v:money(v)}</b></div>`).join('');
- renderChart(logs,period);renderTargets();renderActivityDetails(logs,period,cutoff);renderHealth();renderPriceTable();if(window.riseLife)window.riseLife.renderAccounting();
+document.addEventListener('close', (e) => e.target.querySelector?.('.field-error')?.remove(), true);
+function categoryIcon(a) {
+  return esc(a.icon || { good: '✦', bad: '⌁', store: '◉' }[a.category]);
 }
-function renderChart(logs,period){
- const chart=document.getElementById('balanceChart'),summary=document.getElementById('chartSummary');
- if(!logs.length){chart.innerHTML='<div class="chart-empty">Kayıt geldikçe ekonomik akışın burada görünecek.</div>';chart.style.minWidth='';summary.textContent='Seçilen dönemde henüz hareket yok.';return}
- let mode=period==='90'?'week':period==='365'||period==='all'?'month':'day',count=period==='90'?13:period==='365'?12:Number(period);
- if(period==='all'){const first=logs.reduce((min,l)=>Math.min(min,l.timestamp),Infinity),earliest=new Date(first),now=new Date();count=Math.max(1,(now.getFullYear()-earliest.getFullYear())*12+now.getMonth()-earliest.getMonth()+1);if(count>36){mode='year';count=Math.max(1,now.getFullYear()-earliest.getFullYear()+1)}}
- const start=new Date();if(mode==='week'){start.setHours(0,0,0,0);start.setDate(start.getDate()-((start.getDay()+6)%7)-7*(count-1))}else if(mode==='month'){start.setDate(1);start.setHours(0,0,0,0);start.setMonth(start.getMonth()-count+1)}else if(mode==='year'){start.setMonth(0,1);start.setHours(0,0,0,0);start.setFullYear(start.getFullYear()-count+1)}else{start.setHours(0,0,0,0);start.setDate(start.getDate()-count+1)}
- const buckets=Array.from({length:count},(_,i)=>{const date=new Date(start);if(mode==='week')date.setDate(start.getDate()+7*i);else if(mode==='month')date.setMonth(start.getMonth()+i);else if(mode==='year')date.setFullYear(start.getFullYear()+i);else date.setDate(start.getDate()+i);const key=mode==='week'?String(weekStart(date)):mode==='month'?`${date.getFullYear()}-${date.getMonth()}`:mode==='year'?String(date.getFullYear()):dayKey(date);return {key,date,in:0,out:0,adjust:0}});
- logs.forEach(log=>{const d=new Date(log.timestamp),key=mode==='week'?String(weekStart(d)):mode==='month'?`${d.getFullYear()}-${d.getMonth()}`:mode==='year'?String(d.getFullYear()):dayKey(d),bucket=buckets.find(x=>x.key===key);if(!bucket)return;if(log.kind==='balance-adjustment')bucket.adjust+=Number(log.balanceDelta)||0;else if(log.category==='good')bucket.in+=Number(log.amount)||0;else if(isExpense(log))bucket.out+=Number(log.amount)||0});
- const max=Math.max(1,...buckets.flatMap(b=>[b.in,b.out,Math.abs(b.adjust)]));chart.style.minWidth=count>20?`${count*22}px`:'';
- chart.innerHTML=buckets.map((b,i)=>{const label=mode==='year'?String(b.date.getFullYear()):mode==='month'?new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(b.date):mode==='week'?i%2===0||i===count-1?`${b.date.getDate()} ${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(b.date)}`:'':i%Math.ceil(count/7)===0||i===count-1?`${b.date.getDate()} ${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(b.date)}`:'';return `<div class="chart-col"><i class="chart-bar" title="Kazanç ${money(b.in)}" style="height:${Math.max(b.in?3:0,b.in/max*100)}%"></i><i class="chart-bar out" title="Harcama ${money(b.out)}" style="height:${Math.max(b.out?3:0,b.out/max*100)}%"></i><i class="chart-bar adjust" title="Bakiye düzeltmesi ${money(b.adjust)}" style="height:${Math.max(b.adjust?3:0,Math.abs(b.adjust)/max*100)}%"></i>${label?`<small class="chart-label">${label}</small>`:''}</div>`}).join('');
- const gain=logs.filter(l=>l.category==='good').reduce((s,l)=>s+l.amount,0),spend=logs.filter(isExpense).reduce((s,l)=>s+l.amount,0),adjust=logs.filter(l=>l.kind==='balance-adjustment').reduce((s,l)=>s+(Number(l.balanceDelta)||0),0);summary.textContent=`Bu dönemde ${money(gain)} coin kazanımı, ${money(spend)} coin harcama ve ${adjust>0?'+':''}${money(adjust)} coin bakiye düzeltmesi.`;
+function activityRate(a) {
+  const unit = a.type === 'minute' ? 'dk' : a.type === 'count' ? 'adet' : 'işlem';
+  return `${money(a.price)} coin / ${unit}`;
 }
-function targetWindow(period,now=Date.now()){const length=period==='day'?86400000:period==='month'?30*86400000:7*86400000;return {start:now-length,end:now,label:`Son ${period==='day'?'24 saat':period==='month'?'30 gün':'7 gün'} · ${shortDate(now-length)}–${shortDate(now)}`}}
-function renderTargets(){const box=document.getElementById('targetStats'),withTargets=state.activities.filter(a=>!a.archived&&a.target!==null&&a.target!==undefined&&a.target>0&&a.category!=='store');box.innerHTML=withTargets.map(a=>{const w=targetWindow(a.targetPeriod||'week'),qty=getPeriodLogs(a,w.start,w.end+1).reduce((s,l)=>s+l.quantity,0),pct=Math.min(100,qty/a.target*100),history=(a.targetHistory||[]).slice(-2).reverse();return `<div><div class="target-row-head"><span>${esc(a.name)} · ${periodTitle(a.targetPeriod||'week')}</span><span>${money(qty)} / ${money(a.target)} ${a.type==='minute'?'dk':a.type==='count'?'adet':'işlem'}</span></div><small class="target-window-label">${w.label}</small><div class="progress"><i style="width:${pct}%"></i></div>${history.map(h=>`<small class="target-history">Hedef ${money(h.from??0)} → ${money(h.to)} · ${shortDate(h.date)}</small>`).join('')}</div>`}).join('')||'<p class="muted-copy">Hedef eklediğin iyi veya kötü alışkanlıklar burada görünür.</p>'}
-function renderActivityDetails(logs,period,cutoff){
- const box=document.getElementById('activityStats'),span=period==='all'?30*86400000:Number(period)*86400000,previousCutoff=period==='all'?0:cutoff-span,liveIds=new Set(state.activities.map(a=>a.id)),archivedIds=[...new Set(state.logs.filter(l=>l.kind!=='balance-adjustment'&&l.activityId&&!liveIds.has(l.activityId)).map(l=>l.activityId))],archived=archivedIds.map(id=>{const last=state.logs.filter(l=>l.activityId===id).sort((a,b)=>b.timestamp-a.timestamp)[0];return {id,name:last.name,category:last.category,type:last.type,price:last.unitPrice||0,archived:true}}),allActivities=[...state.activities,...archived];
- box.innerHTML=allActivities.map(a=>{
-   const current=logs.filter(l=>l.activityId===a.id),prior=state.logs.filter(l=>l.activityId===a.id&&l.timestamp>=previousCutoff&&l.timestamp<cutoff),qty=current.filter(l=>l.type===a.type).reduce((s,l)=>s+l.quantity,0),priorQty=prior.filter(l=>l.type===a.type).reduce((s,l)=>s+l.quantity,0),unit=a.type==='minute'?'dk':a.type==='count'?'adet':'işlem',diff=period==='all'?'':`<small class="detail-diff">${prior.length?`${qty>priorQty?'↑':qty<priorQty?'↓':'→'} önceki döneme göre`:'ilk dönem'}</small>`;
-   const latestChange=(a.priceHistory||[]).slice(1).reverse()[0];let response='';
-   if(latestChange){const changedAt=Number(latestChange.date);if(Date.now()>=changedAt+14*86400000){const observed=getObservedPriceResponse(a),effect=observed?`${observed.usageChange>0?'↑':observed.usageChange<0?'↓':'→'} ${money(Math.abs(observed.usageChange*100))}% kullanım`:'henüz yeterli karşılaştırmalı kayıt yok';response=`<small class="detail-response">Fiyat değişimi sonrası 14 gün: ${effect} · gözlemsel</small>`}else response='<small class="detail-response">Son fiyat değişiminin etkisi için 14 günlük dönem tamamlanıyor.</small>'}
-   return `<button type="button" class="activity-stat-line" data-log-detail="${esc(a.id)}"><span><b>${esc(a.name)}${a.archived?' · arşiv':''}</b><small>${a.category==='store'?`${money(qty)} ${unit} · ${current.length} satın alma`:`${money(qty)} ${unit}`} · ${money(a.price)} coin/${unit}</small>${diff}${response}</span><strong>${money(current.reduce((s,l)=>s+l.amount,0))} coin</strong></button>`
- }).join('')||'<p class="muted-copy">Aktivite bulunamadı.</p>'
+function periodTitle(p) {
+  return p === 'day' ? 'son 24 saat' : p === 'month' ? 'son 30 gün' : 'son 7 gün';
 }
-function renderHealth(){const economy=economySnapshot(),statusText=economy.pressure==='surplus'?'Bakiye, son 30 günlük kazanıma göre yüksek; sistem ödülleri azaltıp harcama fiyatlarını kademeli artırabilir.':economy.pressure==='scarcity'?'Son dönemde harcamalar gelirden yüksek ve bakiye sınırlı; sistem ödülleri artırıp harcama fiyatlarını kademeli azaltabilir.':'Gelir, gider ve bakiye arasında belirgin bir dengesizlik görünmüyor.';document.getElementById('economyIndicators').innerHTML=`<div class="economy-indicator"><small>Fiyat endeksi <span>ilk fiyatlar = 100</span></small><b>${money(economy.priceIndex)}</b></div><div class="economy-indicator"><small>Başlangıca göre fiyat değişimi</small><b class="${economy.priceChange>0?'red':economy.priceChange<0?'green':''}">${economy.priceChange>0?'+':''}${money(economy.priceChange)}%</b></div><div class="economy-indicator"><small>Son 30 gün net akış</small><b class="${economy.income-economy.expenses>=0?'green':'red'}">${economy.income-economy.expenses>0?'+':''}${money(economy.income-economy.expenses)}</b></div>`;document.getElementById('healthDot').classList.toggle('warning',economy.pressure!=='balanced');document.getElementById('healthText').textContent=economy.recentCount?`Son 30 günde ${money(economy.income)} coin kazandın, ${money(economy.expenses)} coin harcadın. ${statusText}`:'Henüz yeterli kayıt yok. Fiyat endeksi başlangıç fiyatlarını baz alır; ekonomik denge sinyali için en az birkaç işlem gerekir.';
- const changes=state.priceHistory.slice(-4).reverse(),reviews=state.activities.filter(a=>!a.archived&&a.lastPriceReview).slice().sort((a,b)=>b.lastPriceReview.date-a.lastPriceReview.date).slice(0,5);document.getElementById('priceChanges').innerHTML=changes.map(x=>`<div class="change-row"><span class="change-arrow">${x.to>=x.from?'↗':'↘'}</span><b>${esc(x.name)}</b><span>${money(x.from)} → ${money(x.to)} coin</span><small>${shortDate(x.date)} · ${esc(x.reason||'')}</small></div>`).join('')+reviews.map(a=>`<div class="change-row review-row"><span class="change-arrow">·</span><b>${esc(a.name)}</b><span>${esc(a.lastPriceReview.reason)}${a.lastPriceReview.from!==a.lastPriceReview.to?` · ${money(a.lastPriceReview.from)} → ${money(a.lastPriceReview.to)}`:''}</span><small>Sonraki inceleme: ${shortDate(a.lastPriceReview.date+7*86400000)}</small></div>`).join('')||'<div class="change-row">Henüz fiyat incelemesi yapılmadı.</div>';
-}
-function renderPriceTable(){const box=document.getElementById('priceTable');box.innerHTML=state.activities.map(a=>`<button class="price-line" data-price-detail="${esc(a.id)}"><span>${esc(a.name)} <small>· ${categoryNames[a.category]}${a.archived?' · arşiv':''}</small></span><small>${typeNames[a.type]}</small><b>${money(a.price)}</b></button>`).join('')||'<p class="muted-copy">Henüz aktivite yok.</p>'}
-function showActivityLogs(id){const rows=state.logs.filter(l=>l.activityId===id).sort((a,b)=>b.timestamp-a.timestamp),name=rows[0]?.name||state.activities.find(a=>a.id===id)?.name||'Aktivite';document.getElementById('activityLogDetail').innerHTML=`<div class="history-title">${esc(name)} · kayıt geçmişi (${rows.length})</div>${rows.slice(0,100).map(l=>`<div class="history-row"><span>${esc(amountLabel({type:l.type},l.quantity))} · ${money(l.unitPrice)} coin/${l.type==='minute'?'dk':l.type==='count'?'adet':'işlem'}</span><b class="${l.category==='good'?'green':'red'}">${l.category==='good'?'+':'−'}${money(l.amount)} coin</b><small>${new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(l.timestamp))}</small></div>`).join('')||'<div class="history-row">Bu aktivite için kayıt yok.</div>'}`}
-function showPriceDetail(id){const a=state.activities.find(x=>x.id===id);if(!a)return;const history=(a.priceHistory||[]).slice().reverse();document.getElementById('priceHistoryDetail').innerHTML=`<div class="history-title">${esc(a.name)} · fiyat geçmişi</div>${history.map(h=>`<div class="history-row"><span>${h.reason==='Başlangıç fiyatı'?'Başlangıç':h.reason==='Kullanıcı düzenlemesi'?'Elle düzenlendi':esc(h.reason||'Fiyat güncellemesi')}</span><b>${money(h.price)} coin</b><small>${shortDate(h.date)}</small></div>`).join('')||'<div class="history-row">Henüz fiyat geçmişi yok.</div>'}`}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function switchPage(name){if(name==='record'){openRecord();return}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.dataset.page===name));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));if(name==='settings')document.getElementById('correctedBalance').value=String(balanceNow());if(window.riseLife)window.riseLife.pageChanged(name);window.scrollTo({top:0,behavior:'smooth'})}
-function openRecord(id){const dialog=document.getElementById('recordDialog');selectedActivity=id?state.activities.find(a=>a.id===id):null;document.getElementById('recordTitle').textContent=selectedActivity?'Kaydı tamamla':'Aktivite seç';renderRecordContent();dialog.showModal()}
-function renderRecordContent(){const el=document.getElementById('recordContent');if(!selectedActivity){const active=state.activities.filter(a=>!a.archived);el.innerHTML=active.length?`<div class="record-select-list">${active.map(a=>`<button type="button" class="record-choice" data-pick="${esc(a.id)}"><span class="activity-icon ${a.category}">${categoryIcon(a)}</span><span><b>${esc(a.name)}</b><small>${typeNames[a.type]} · ${activityRate(a)}</small></span></button>`).join('')}</div>`:'<div class="empty-hint">Önce Aktiviteler bölümünden bir aktivite oluştur.</div>';if(window.riseLife)window.riseLife.decorateRecordPicker();return}const a=selectedActivity,qtyInput=a.type==='minute'?`<label>Süre <span class="label-hint">dakika veya saat.dakika</span><input id="recordQty" inputmode="decimal" placeholder="Örn. 35 veya 1.20" autocomplete="off"></label>`:a.type==='count'?`<label>Adet<input id="recordQty" inputmode="numeric" type="number" min="1" step="1" placeholder="Örn. 2"></label>`:'';el.innerHTML=`<div class="record-entry"><h3>${esc(a.name)}</h3><p>${categoryNames[a.category]} · ${activityRate(a)}</p>${qtyInput}<div class="record-totals"><div class="record-footer ${a.category==='good'?'':'negative'}"><span>İşlem değeri</span><b id="recordTotal">${money(a.price)} coin</b></div><div class="record-footer after-balance"><span>İşlem sonrası bakiye</span><b id="recordBalanceAfter">${formatSigned(balanceAfter(a,a.price))} coin</b></div></div><button type="button" class="primary-btn full" id="commitRecord">${a.type==='once'?'＋ Bir kez kaydet':'Kaydı tamamla'}</button><button type="button" class="text-btn full" id="changeActivity">Başka aktivite seç</button></div>`;if(a.type==='once')document.getElementById('commitRecord').addEventListener('click',()=>commit(1));else{const input=document.getElementById('recordQty');input.addEventListener('input',updateRecordTotal);document.getElementById('commitRecord').addEventListener('click',()=>{const q=a.type==='minute'?parseDuration(input.value):Number(input.value);if(!q||q<=0||!Number.isFinite(q)||(a.type==='count'&&!Number.isInteger(q))){toast(a.type==='minute'?'Geçerli bir süre gir. Saat.dakika girişinde dakika 00–59 olmalı.':'Adet tam sayı ve sıfırdan büyük olmalı.');return}commit(q)})}document.getElementById('changeActivity').addEventListener('click',()=>{selectedActivity=null;document.getElementById('recordTitle').textContent='Aktivite seç';renderRecordContent()})}
-function parseDuration(text){const s=String(text||'').trim().replace(',','.');if(!s)return 0;if(!s.includes('.'))return /^\d+$/.test(s)?Number(s):NaN;const [h,m,...rest]=s.split('.');if(rest.length||!/^\d+$/.test(h)||!/^[0-5]?\d$/.test(m||''))return NaN;return Number(h)*60+Number(m)}
-function updateRecordTotal(){const a=selectedActivity,input=document.getElementById('recordQty');if(!input)return;const q=a.type==='minute'?parseDuration(input.value):Number(input.value),amount=(Number.isFinite(q)?q:0)*a.price;document.getElementById('recordTotal').textContent=`${money(amount)} coin`;document.getElementById('recordBalanceAfter').textContent=`${formatSigned(balanceAfter(a,amount))} coin`}
-function commit(quantity){const a=selectedActivity,amount=Math.round(a.price*quantity*100)/100;state.logs.push({id:uid(),activityId:a.id,name:a.name,category:a.category,type:a.type,quantity,unitPrice:a.price,amount,timestamp:Date.now()});save();const resultingBalance=balanceNow();document.getElementById('recordDialog').close();selectedActivity=null;render();toast(`${a.name} kaydedildi · ${a.category==='good'?'+':'−'}${money(amount)} coin · Yeni bakiye ${formatSigned(resultingBalance)}`)}
-function setActivityIdentityLocked(locked){document.getElementById('activityCategory').disabled=locked;document.getElementById('activityType').disabled=locked;const note=document.getElementById('editWarning');note.textContent=locked?'Bu aktivitede geçmiş kayıtlar var. Kategori ve tür değişirse eski miktarlar anlamını yitirebilir. Yeni bir aktivite oluşturarak farklı kategori veya tür kullan.':'';note.classList.toggle('hidden',!locked)}
-function editActivity(id){const a=state.activities.find(x=>x.id===id);if(!a)return;document.getElementById('activityForm').reset();document.getElementById('editId').value=id;document.getElementById('activityDialogTitle').textContent=a.category==='store'?'Ürünü düzenle':'Aktiviteyi düzenle';document.getElementById('priceLabel').textContent='Güncel fiyat';document.getElementById('activityName').value=a.name;document.getElementById('activityIcon').value=a.icon||'';document.getElementById('activityFavorite').checked=!!a.favorite;document.getElementById('activityCategory').value=a.category;document.getElementById('activityFavorite').disabled=a.category==='store';document.getElementById('activityType').value=a.type;document.getElementById('activityPrice').value=a.price;document.getElementById('activityTarget').value=a.target??'';document.getElementById('activityTargetDetails').open=a.target!==null&&a.target!==undefined;document.getElementById('targetPeriod').value=a.targetPeriod||'week';setActivityIdentityLocked(state.logs.some(l=>l.activityId===id));updatePriceUnit();document.getElementById('activityDialog').showModal()}
-function newActivity(category='good'){document.getElementById('activityForm').reset();document.getElementById('editId').value='';document.getElementById('activityIcon').value='';document.getElementById('activityFavorite').checked=false;document.getElementById('activityFavorite').disabled=category==='store';document.getElementById('activityCategory').value=category;document.getElementById('activityTargetDetails').open=false;document.getElementById('activityDialogTitle').textContent=category==='store'?'Yeni mağaza ürünü':'Yeni aktivite';document.getElementById('priceLabel').textContent='Başlangıç fiyatı';setActivityIdentityLocked(false);updatePriceUnit();document.getElementById('activityDialog').showModal()}
-function updatePriceUnit(){const t=document.getElementById('activityType').value,target=document.getElementById('activityTarget');document.getElementById('priceUnit').textContent=`coin / ${t==='minute'?'dakika':t==='count'?'adet':'işlem'}`;target.inputMode=t==='count'?'numeric':'decimal';target.placeholder=t==='count'?'Tam adet gir':'Boş bırakılabilir'}
-function saveActivity(e){e.preventDefault();const id=document.getElementById('editId').value,name=document.getElementById('activityName').value.trim(),price=Number(document.getElementById('activityPrice').value),targetRaw=document.getElementById('activityTarget').value.trim(),target=targetRaw===''?null:Number(targetRaw.replace(',','.')),targetPeriod=document.getElementById('targetPeriod').value;let a=id?state.activities.find(x=>x.id===id):null;const hasLogs=!!(a&&state.logs.some(l=>l.activityId===id)),category=hasLogs?a.category:document.getElementById('activityCategory').value,type=hasLogs?a.type:document.getElementById('activityType').value;if(!name||!Number.isFinite(price)||price<=0){toast('İsim ve fiyat bilgilerini kontrol et.');return}if(target!==null&&(!Number.isFinite(target)||target<=0)){toast('Hedefi sıfırdan büyük bir sayı olarak gir.');return}if(type==='count'&&target!==null&&!Number.isInteger(target)){toast('Adetli aktivite hedefi tam sayı olmalı.');return}const duplicate=state.activities.find(x=>x.id!==id&&!x.archived&&x.name.trim().toLocaleLowerCase('tr-TR')===name.toLocaleLowerCase('tr-TR')&&x.category===category&&x.type===type);if(duplicate){toast(`“${duplicate.name}” aynı kategori ve türde zaten var.`);return}if(a){if(a.price!==price){const previous=a.price;a.priceHistory=a.priceHistory||[];a.priceHistory.push({date:Date.now(),price,reason:'Kullanıcı düzenlemesi'});state.priceHistory.push({date:Date.now(),id:a.id,name:a.name,from:previous,to:price,reason:'Kullanıcı düzenlemesi'})}if(a.target!==target||a.targetPeriod!==targetPeriod){a.targetHistory=a.targetHistory||[];a.targetHistory.push({date:Date.now(),from:a.target??null,to:target,period:targetPeriod});a.targetStreak=0;a.targetPromptPending=false}Object.assign(a,{name,category,type,price,target,targetPeriod,icon:document.getElementById('activityIcon').value.trim()||a.icon||({good:'🌱',bad:'⚠️',store:'🛍️'}[category]),favorite:category!=='store'&&!!document.getElementById('activityFavorite').checked,updatedAt:Date.now()})}else{a={id:uid(),name,category,type,price,originalPrice:price,target,targetPeriod,icon:document.getElementById('activityIcon').value.trim()||({good:'🌱',bad:'⚠️',store:'🛍️'}[category]),favorite:category!=='store'&&!!document.getElementById('activityFavorite').checked,createdAt:Date.now(),updatedAt:Date.now(),priceHistory:[{date:Date.now(),price,reason:'Başlangıç fiyatı'}]};state.activities.push(a)}save();document.getElementById('activityDialog').close();render();toast(id?'Aktivite güncellendi.':'Aktivite oluşturuldu.')}
-function removeActivity(id){const a=state.activities.find(x=>x.id===id);if(!a||!confirm(`“${a.name}” yeni kayıt listesinden çıkarılıp arşivlensin mi? Geçmiş hareketleri ve analizleri korunacak.`))return;a.archived=true;a.archivedAt=Date.now();save();render();toast('Aktivite arşivlendi. Aktiviteler > Arşivlenenler bölümünden geri yükleyebilirsin.')}
-function restoreActivity(id){const a=state.activities.find(x=>x.id===id);if(!a)return;a.archived=false;a.archivedAt=null;save();currentFilter='all';document.querySelectorAll('.filter').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'));render();toast('Aktivite geri yüklendi.')}
-function deleteArchivedActivity(id){const activity=state.activities.find(item=>item.id===id);if(!activity?.archived)return;const hasHistory=state.logs.some(log=>log.activityId===id);const message=hasHistory?`“${activity.name}” arşivden kalıcı olarak silinsin mi? Aktivite ve hedef/fiyat ayarları silinecek; eski hareketlerin ve analiz toplamların korunacak.`:`“${activity.name}” arşivden kalıcı olarak silinsin mi?`;if(!confirm(message))return;state.activities=state.activities.filter(item=>item.id!==id);if(state.activityReviews)delete state.activityReviews[id];if(Array.isArray(state.pendingPriceChanges))state.pendingPriceChanges=state.pendingPriceChanges.filter(change=>change.id!==id);save();render();toast(hasHistory?'Aktivite silindi; eski hareketler analizlerde korundu.':'Arşivlenmiş aktivite kalıcı olarak silindi.')}
-function showTargetPrompt(){const a=state.activities.find(x=>x.targetPromptPending&&(!x.targetSnoozedUntil||x.targetSnoozedUntil<Date.now()));if(!a)return;const dialog=document.getElementById('targetDialog');if(dialog.open)return;document.getElementById('targetDialogTitle').textContent=a.name;const performance=a.category==='good'?'hedefini belirgin biçimde aştın':'hedeflediğinden daha az gerçekleştirdin';document.getElementById('targetDialogCopy').textContent=`${periodTitle(a.targetPeriod||'week')} hedefin ${money(a.target)}. Son 28 gün (${shortDate(Date.now()-28*86400000)}–${shortDate(Date.now())}) içindeki iki 14 günlük dönemi karşılaştırınca ${performance}. İstersen yeni hedefini belirle.`;document.getElementById('targetNewValue').value=a.suggestedTarget||a.target;dialog.showModal()}
-function finishTargetPrompt(update,snooze=false){const a=state.activities.find(x=>x.targetPromptPending);if(!a)return;if(snooze){a.targetSnoozedUntil=Date.now()+30*86400000;save();document.getElementById('targetDialog').close();toast('Hedef önerisi 30 gün ertelendi.');return}if(update){const next=Number(document.getElementById('targetNewValue').value);if(!Number.isFinite(next)||next<=0){toast('Yeni hedef sıfırdan büyük olmalı.');return}const previous=a.target;a.target=Math.round((previous*.7+next*.3)*100)/100;a.targetHistory=a.targetHistory||[];a.targetHistory.push({date:Date.now(),from:previous,to:a.target});toast(`Hedef ${money(a.target)} değerine kademeli yaklaştırıldı.`)}else toast('Mevcut hedef korundu.');a.targetPromptPending=false;a.targetStreak=0;delete a.suggestedTarget;delete a.targetSnoozedUntil;save();document.getElementById('targetDialog').close();render();setTimeout(showTargetPrompt,0)}
-function validateBackup(data){const cats=['good','bad','store'],types=['minute','count','once'],periods=['day','week','month'],idPattern=/^[A-Za-z0-9_-]{1,80}$/;if(!data||!Array.isArray(data.activities)||!Array.isArray(data.logs)||data.schemaVersion!==undefined&&![1,2].includes(Number(data.schemaVersion)))throw Error('invalid backup');const ids=new Set();for(const a of data.activities){if(!a||typeof a.name!=='string'||!a.name.trim()||typeof a.id!=='string'||!idPattern.test(a.id)||ids.has(a.id)||!cats.includes(a.category)||!types.includes(a.type)||!Number.isFinite(Number(a.price))||Number(a.price)<=0)throw Error('invalid activity');ids.add(a.id);if(a.target!==null&&a.target!==undefined&&(!Number.isFinite(Number(a.target))||Number(a.target)<0))throw Error('invalid target');if(a.targetPeriod&&!periods.includes(a.targetPeriod))a.targetPeriod='week'}for(const l of data.logs){if(!l||!Number.isFinite(Number(l.timestamp))||!Number.isFinite(Number(l.amount))||Number(l.amount)<0)throw Error('invalid log');if(l.kind==='balance-adjustment'){if(!Number.isFinite(Number(l.balanceDelta)))throw Error('invalid adjustment');continue}if(typeof l.activityId!=='string'||!idPattern.test(l.activityId)||!cats.includes(l.category)||!types.includes(l.type)||!Number.isFinite(Number(l.quantity))||Number(l.quantity)<=0||l.type==='once'&&Number(l.quantity)!==1)throw Error('invalid activity log')}return {...data,logs:data.logs.map(l=>({...l,id:l.id||`legacy-${l.timestamp}-${l.activityId||l.kind||'event'}-${l.quantity||l.amount}`})),createdAt:Number(data.createdAt)||Date.now(),schemaVersion:2,openingBalance:Number.isFinite(Number(data.openingBalance))&&Number(data.openingBalance)>=0?Number(data.openingBalance):Number(data.startingBalance)||0,activities:data.activities.map(a=>({...a,icon:({'✦':'🌱','⌁':'⚠️','◉':'🛍️'}[a.icon]||a.icon),target:a.target===null||a.target===undefined||Number(a.target)===0?null:Number(a.target),archived:!!a.archived,originalPrice:Number(a.originalPrice)||Number(a.priceHistory?.[0]?.price)||Number(a.price),priceHistory:Array.isArray(a.priceHistory)?a.priceHistory:[]})),activityReviews:data.activityReviews&&typeof data.activityReviews==='object'?data.activityReviews:{},priceHistory:Array.isArray(data.priceHistory)?data.priceHistory:[]}}
-
-function backupBalance(data){return (Number(data.openingBalance)||0)+(data.logs||[]).reduce((n,l)=>n+(l.kind==='balance-adjustment'?Number(l.balanceDelta)||0:l.category==='good'?Number(l.amount)||0:-(Number(l.amount)||0)),0)}
-function downloadBackup(data=state,suffix=''){const payload={...data,schemaVersion:2,createdAt:Date.now()},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`rise-life-yedek${suffix}-${dayKey(Date.now())}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500)}
-function downloadActivityBackup(){const payload={format:'rise-life-activity-backup',version:1,createdAt:Date.now(),activities:state.activities.map(activity=>structuredClone(activity))},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`rise-life-aktiviteler-${dayKey(Date.now())}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);toast(`${payload.activities.length} aktivite ayrı yedek olarak indirildi.`)}
-function validateActivityBackup(data){if(!data||data.format!=='rise-life-activity-backup'||Number(data.version)!==1||!Array.isArray(data.activities))throw Error('invalid activity backup');const normalized=validateBackup({schemaVersion:2,activities:data.activities,logs:[],openingBalance:0});return {createdAt:Number(data.createdAt)||Date.now(),activities:normalized.activities}}
-function mergeActivityBackup(incoming){const activities=new Map(state.activities.map(activity=>[activity.id,activity]));for(const next of incoming.activities){const current=activities.get(next.id);if(!current){activities.set(next.id,{...next,createdAt:Date.now(),updatedAt:Date.now()});continue}const combine=(a,b,key)=>[...(a||[]),...(b||[])].filter((row,index,all)=>all.findIndex(other=>other.date===row.date&&(key==='price'?other.price===row.price:other.to===row.to))===index).sort((x,y)=>x.date-y.date);activities.set(next.id,{...current,...next,createdAt:current.createdAt||Date.now(),updatedAt:Date.now(),priceHistory:combine(current.priceHistory,next.priceHistory,'price'),targetHistory:combine(current.targetHistory,next.targetHistory,'target')})}state.activities=[...activities.values()]}
-function mergeBackup(incoming){const activities=new Map(state.activities.map(a=>[a.id,a]));for(const next of incoming.activities){const current=activities.get(next.id);if(!current)activities.set(next.id,next);else{const latest=(Number(next.updatedAt)||0)>(Number(current.updatedAt)||0)?next:current;activities.set(next.id,{...current,...latest,priceHistory:[...(current.priceHistory||[]),...(next.priceHistory||[])].filter((x,i,arr)=>arr.findIndex(y=>y.date===x.date&&y.price===x.price)===i).sort((a,b)=>a.date-b.date),targetHistory:[...(current.targetHistory||[]),...(next.targetHistory||[])].filter((x,i,arr)=>arr.findIndex(y=>y.date===x.date&&y.to===x.to)===i).sort((a,b)=>a.date-b.date)})}}const keys=new Set(state.logs.map(l=>l.id||`${l.timestamp}|${l.activityId||l.kind}|${l.amount}|${l.quantity}`));for(const log of incoming.logs){const key=log.id||`${log.timestamp}|${log.activityId||log.kind}|${log.amount}|${log.quantity}`;if(!keys.has(key)){state.logs.push({...log,id:log.id||uid()});keys.add(key)}}state.activities=[...activities.values()];state.priceHistory=[...state.priceHistory,...incoming.priceHistory].filter((x,i,arr)=>arr.findIndex(y=>y.id===x.id&&y.date===x.date&&y.from===x.from&&y.to===x.to)===i).sort((a,b)=>a.date-b.date);for(const [id,date] of Object.entries(incoming.activityReviews||{}))state.activityReviews[id]=Math.max(Number(state.activityReviews[id])||0,Number(date)||0);state.openingBalance=Number(state.openingBalance)||0;state.schemaVersion=2}
-function reviewPrices(manual=false){
- const now=Date.now(),week=7*86400000,windowMs=14*86400000,economy=economySnapshot(),macroDelta=economy.pressure==='surplus'?.015:economy.pressure==='scarcity'?-.015:0,changed=[];
- for(const a of state.activities){
-   if(a.archived)continue;
-   const lastReview=state.activityReviews[a.id]||a.createdAt||now-windowMs;
-   // A button press cannot bypass the weekly limit and repeatedly move prices.
-   if(now-lastReview<week)continue;
-   const start=now-windowMs,cur=getPeriodLogs(a,start,now+1),prev=getPeriodLogs(a,start-windowMs,start),quantity=cur.reduce((s,l)=>s+l.quantity,0),prevQ=prev.reduce((s,l)=>s+l.quantity,0),n=cur.length,goal=a.target;
-   let delta=0;const reasons=[];
-   if(a.category==='store'){
-     const demand=quantity,previous=prevQ;
-     if(demand>=Math.max(3,previous*1.35)){delta=.05;reasons.push('Talep artışı')}
-     else if(previous>=3&&demand<=previous*.65){delta=-.05;reasons.push('Talep düşüşü')}
-   }else if(n>=2){
-     if(goal!==null&&goal!==undefined&&goal>0){
-       const periodFactor=a.targetPeriod==='day'?14:a.targetPeriod==='month'?14/30:2,target=goal*periodFactor,ratio=quantity/target,prior=prevQ/target;
-       if(a.category==='good'){if(ratio<.8){delta=.06;reasons.push('Hedefin altında')}else if(ratio>1.3&&prev.length>=2&&prior>1.15){delta=-.04;reasons.push('Hedefi istikrarlı aşma')}}
-       else{if(ratio>1.2){delta=.07;reasons.push('Hedefin üzerinde')}else if(ratio<.65&&prev.length>=2&&prior<.8){delta=-.04;reasons.push('Hedefin altında istikrarlı dönem')}}
-     }else{
-       if(prev.length>=2){if(a.category==='good'){if(quantity<prevQ*1.05){delta=.04;reasons.push('Gelişim yavaşladı')}else if(quantity>prevQ*1.3){delta=-.02;reasons.push('Gelişim güçlü')}}
-       else{if(quantity>=prevQ*.95){delta=.05;reasons.push('Azalma yavaşladı')}else if(quantity<prevQ*.7){delta=-.025;reasons.push('Azalma istikrarlı')}}}
-     }
-   }
-   // Compare relative unit prices only among activities with the same purpose and unit.
-   if(n<2){delta=0;reasons.length=0}
-   const peers=state.activities.filter(x=>!x.archived&&x.id!==a.id&&x.category===a.category&&x.type===a.type),peerPrices=peers.map(x=>Number(x.price)).filter(x=>x>0).sort((x,y)=>x-y);
-   if(n>=2&&(delta||macroDelta)&&peerPrices.length){const median=peerPrices[Math.floor(peerPrices.length/2)],relative=a.price/median;if(relative>1.5){delta-=.01;reasons.push('Benzer aktivitelere göre pahalı')}else if(relative<.67){delta+=.01;reasons.push('Benzer aktivitelere göre ucuz')}}
-   // System wide point pressure is applied inside this activity's weekly review only.
-   if(macroDelta&&n>=2){delta+=a.category==='good'?-macroDelta:macroDelta;reasons.push(macroDelta>0?'Genel coin birikimi':'Genel coin yetersizliği')}
-   delta=Math.max(-.08,Math.min(.08,delta));
-   const response=getObservedPriceResponse(a,now);if(response&&delta){const priceUp=response.priceDirection>0,usageUp=response.usageChange>0,aligned=a.category==='good'?(priceUp?usageUp:!usageUp):priceUp?!usageUp:usageUp;if(aligned){delta*=.75;reasons.push('Fiyat tepkisi beklenen yönde')}else if(delta>0){delta+=.01;reasons.push('Fiyat tepkisi zayıf')}else delta*=.5}
-   delta=Math.max(-.08,Math.min(.08,delta));
-   let proposed=null;if(delta){const old=a.price,next=Math.max(.01,Math.round(old*(1+delta)*100)/100);if(next!==old)proposed={date:now,id:a.id,name:a.name,from:old,to:next,reason:reasons.join(' · ')||'Kademeli dengeleme'}}
-   const mode=state.priceMode||'auto';a.lastPriceReview={date:now,reason:proposed?.reason||(n<2?'Yeterli kayıt yok; fiyat aynı kaldı':'Fiyat dengeli; değişiklik gerekmedi'),from:a.price,to:proposed?.to??a.price,pending:!!(proposed&&mode==='confirm')};
-   if(proposed&&mode==='auto'){a.price=proposed.to;a.priceHistory=a.priceHistory||[];a.priceHistory.push({date:now,price:a.price,reason:proposed.reason});state.priceHistory.push(proposed);changed.push(proposed)}
-   else if(proposed&&mode==='confirm'){state.pendingPriceChanges=state.pendingPriceChanges||[];state.pendingPriceChanges.push(proposed)}
-   else if(proposed&&mode==='off')a.lastPriceReview.reason='Otomatik değişim kapalı; önerilen fiyat '+money(proposed.to)+' coin';
-   state.activityReviews[a.id]=now;
-   if(goal!==null&&goal!==undefined&&goal>0&&a.category!=='store'&&n>=2&&prev.length>=2){
-     const ratio=quantity/(goal*(a.targetPeriod==='day'?14:a.targetPeriod==='month'?14/30:2)),achieve=a.category==='good'?ratio>1.35:ratio<.55;a.targetStreak=achieve?(a.targetStreak||0)+1:0;
-     if(a.targetStreak>=3&&!a.targetPromptPending){a.targetPromptPending=true;a.suggestedTarget=Math.max(1,Math.round(quantity/(a.targetPeriod==='week'?2:a.targetPeriod==='day'?14:14/30)))}
-   }
- }
- save();render();if(state.pendingPriceChanges?.length&&state.priceMode==='confirm')showPriceReview();else if(changed.length)toast(`${changed.length} fiyat haftalık gözden geçirmede güncellendi.`);else toast(manual?'Fiyatlar haftalık sınır içinde; yeni inceleme zamanı geldiğinde güncellenecek.':'Ekonomi gözden geçirildi.');showTargetPrompt();return changed
+function amountLabel(a, q) {
+  return a.type === 'minute'
+    ? `${money(q)} dk`
+    : a.type === 'count'
+      ? `${money(q)} adet`
+      : 'Tek seferlik';
 }
 
-function showPriceReview(){const changes=state.pendingPriceChanges||[];if(!changes.length)return;document.getElementById('priceReviewSummary').innerHTML=changes.map(x=>`<div class="history-row"><span>${esc(x.name)}<small>${esc(x.reason)}</small></span><b>${money(x.from)} → ${money(x.to)}</b><small>${shortDate(x.date)}</small></div>`).join('');document.getElementById('priceReviewDialog').showModal()}
-function resolvePriceReview(approve){const changes=state.pendingPriceChanges||[];if(approve)for(const x of changes){const a=state.activities.find(y=>y.id===x.id);if(!a||a.archived)continue;a.price=x.to;a.lastPriceReview={...a.lastPriceReview,pending:false};a.priceHistory=a.priceHistory||[];a.priceHistory.push({date:x.date,price:x.to,reason:x.reason});state.priceHistory.push(x)}else for(const x of changes){const a=state.activities.find(y=>y.id===x.id);if(a?.lastPriceReview)a.lastPriceReview.pending=false}state.pendingPriceChanges=[];save();document.getElementById('priceReviewDialog').close();render();toast(approve?'Önerilen fiyat değişiklikleri uygulandı.':'Önerilen fiyatlar korunmadı.');}
+function render() {
+  document.querySelector('#priceReviewDialog .muted-copy').textContent = state.fullWeeks
+    ? 'Tamamlanan son iki hafta karşılaştırıldı. Uygulanacak fiyatları seç.'
+    : 'Son 28 gün karşılaştırıldı. Uygulanacak fiyatları seç.';
+  document.getElementById('appVersion').textContent = 'Sürüm ' + APP_VERSION;
+  document.getElementById('appVersionTop').textContent = 'v' + APP_VERSION;
+  window.riseLife.render();
+  document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('tr-TR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date());
+  document.getElementById('correctedBalance').value = String(balanceNow());
+  document.getElementById('priceMode').value = state.priceMode || 'auto';
+}
+function renderHome() {
+  const balance = balanceNow(),
+    week = state.logs.filter((l) => l.timestamp >= weekStart()).reduce((s, l) => s + signedValue(l), 0);
+  document.getElementById('balance').textContent = money(balance);
+  document.getElementById('balance').classList.toggle('balance-negative', balance < 0);
+  document.getElementById('weekNet').textContent = `Bu hafta ${week > 0 ? '+' : ''}${money(week)} coin`;
+  const economy = economySnapshot();
+  document.getElementById('economyStatus').textContent =
+    balance < 0 ? 'EKSİ BAKİYE' : economy.pressureLabel;
+  document.getElementById('homeEmpty').classList.toggle(
+    'hidden',
+    state.activities.some((a) => !a.archived),
+  );
+  window.riseLife.decorateHome();
+}
+function esc(s) {
+  return String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+}
+function switchPage(name) {
+  if (name === 'record') {
+    openRecord();
+    return;
+  }
+  document
+    .querySelectorAll('.page')
+    .forEach((p) => p.classList.toggle('active', p.dataset.page === name));
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+  if (name === 'settings') document.getElementById('correctedBalance').value = String(balanceNow());
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function openRecord(id) {
+  const dialog = document.getElementById('recordDialog');
+  selectedActivity = id ? state.activities.find((a) => a.id === id) : null;
+  document.getElementById('recordTitle').textContent = selectedActivity
+    ? 'Kaydı tamamla'
+    : 'Aktivite seç';
+  renderRecordContent();
+  dialog.showModal();
+}
+function renderRecordContent() {
+  document.querySelector('#recordDialog .field-error')?.remove();
+  const el = document.getElementById('recordContent');
+  if (!selectedActivity) {
+    const active = state.activities.filter((a) => !a.archived);
+    el.innerHTML = active.length
+      ? `<div class="record-select-list">${active.map((a) => `<button type="button" class="record-choice" data-pick="${esc(a.id)}"><span class="activity-icon ${a.category}">${categoryIcon(a)}</span><span><b>${esc(a.name)}</b><small>${typeNames[a.type]} · ${activityRate(a)}</small></span></button>`).join('')}</div>`
+      : '<div class="empty-hint">Önce Aktiviteler bölümünden bir aktivite oluştur.</div>';
+    if (window.riseLife) window.riseLife.decorateRecordPicker();
+    return;
+  }
+  const a = selectedActivity,
+    qtyInput =
+      a.type === 'minute'
+        ? `<label>Süre <span class="label-hint">dakika veya saat.dakika</span><input id="recordQty" inputmode="decimal" placeholder="Örn. 35 veya 1.20" autocomplete="off"></label>`
+        : a.type === 'count'
+          ? `<label>Adet<input id="recordQty" inputmode="numeric" type="number" min="1" step="1" placeholder="Örn. 2"></label>`
+          : '';
+  el.innerHTML = `<div class="record-entry"><h3>${esc(a.name)}</h3><p>${categoryNames[a.category]} · ${activityRate(a)}</p>${qtyInput}<div class="record-totals"><div class="record-footer ${a.category === 'good' ? '' : 'negative'}"><span>İşlem değeri</span><b id="recordTotal">${money(a.price)} coin</b></div><div class="record-footer after-balance"><span>İşlem sonrası bakiye</span><b id="recordBalanceAfter">${formatSigned(balanceAfter(a, a.price))} coin</b></div></div><button type="button" class="primary-btn full" id="commitRecord">${a.type === 'once' ? '＋ Bir kez kaydet' : 'Kaydı tamamla'}</button><button type="button" class="text-btn full" id="changeActivity">Başka aktivite seç</button></div>`;
+  if (a.type === 'once')
+    document.getElementById('commitRecord').addEventListener('click', () => commit(1));
+  else {
+    const input = document.getElementById('recordQty');
+    if (a.type === 'minute') durationPicker(input);
+    input.addEventListener('input', updateRecordTotal);
+    updateRecordTotal();
+    document.getElementById('commitRecord').addEventListener('click', () => {
+      const q = a.type === 'minute' ? parseDuration(input.value) : Number(input.value);
+      if (!q || q <= 0 || !Number.isFinite(q) || (a.type === 'count' && !Number.isInteger(q))) {
+        toast(
+          a.type === 'minute'
+            ? 'Geçerli bir süre gir. Saat.dakika girişinde dakika 00–59 olmalı.'
+            : 'Adet tam sayı ve sıfırdan büyük olmalı.',
+        );
+        return;
+      }
+      commit(q);
+    });
+  }
+  document.getElementById('changeActivity').addEventListener('click', () => {
+    selectedActivity = null;
+    document.getElementById('recordTitle').textContent = 'Aktivite seç';
+    renderRecordContent();
+  });
+}
+function parseDuration(text) {
+  const s = String(text || '')
+    .trim()
+    .replace(',', '.');
+  if (!s) return 0;
+  if (!s.includes('.')) return /^\d+$/.test(s) ? Number(s) : NaN;
+  const [h, m, ...rest] = s.split('.');
+  if (rest.length || !/^\d+$/.test(h) || !/^[0-5]?\d$/.test(m || '')) return NaN;
+  return Number(h) * 60 + Number(m);
+}
+function updateRecordTotal() {
+  const a = selectedActivity,
+    input = document.getElementById('recordQty');
+  if (!input) return;
+  const q = a.type === 'minute' ? parseDuration(input.value) : Number(input.value),
+    amount = (Number.isFinite(q) ? q : 0) * a.price;
+  document.getElementById('recordTotal').textContent = `${money(amount)} coin`;
+  document.getElementById('recordBalanceAfter').textContent =
+    `${formatSigned(balanceAfter(a, amount))} coin`;
+}
+function commit(quantity) {
+  const a = selectedActivity;
+  if (!a || blocked) return;
+  const error = allowed(a, quantity);
+  if (error) {
+    toast(error);
+    return;
+  }
+  const amount = coins(cents(a.price) * quantity);
+  state.logs.push({
+    id: uid(),
+    activityId: a.id,
+    name: a.name,
+    category: a.category,
+    type: a.type,
+    quantity,
+    dailyTarget: a.targetPeriod === 'day' ? a.target : null,
+    unitPrice: a.price,
+    amount,
+    timestamp: Date.now(),
+  });
+  save();
+  const resultingBalance = balanceNow();
+  document.getElementById('recordDialog').close();
+  selectedActivity = null;
+  render();
+  toast(
+    `${a.name} kaydedildi · ${a.category === 'good' ? '+' : '−'}${money(amount)} coin · Yeni bakiye ${formatSigned(resultingBalance)}`,
+    state.logs.at(-1).id,
+  );
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    document
+      .querySelector('.balance-card')
+      .animate?.([{ opacity: 0.65 }, { opacity: 1 }], { duration: 300 });
+}
 
-document.addEventListener('click',e=>{const tab=e.target.closest('[data-tab]');if(tab){switchPage(tab.dataset.tab);return}const go=e.target.closest('[data-goto]');if(go){switchPage(go.dataset.goto);return}const rec=e.target.closest('[data-record]');if(rec){openRecord(rec.dataset.record);return}const pick=e.target.closest('[data-pick]');if(pick){selectedActivity=state.activities.find(a=>a.id===pick.dataset.pick);document.getElementById('recordTitle').textContent='Kaydı tamamla';renderRecordContent();return}const edit=e.target.closest('[data-edit]');if(edit){editActivity(edit.dataset.edit);return}const restore=e.target.closest('[data-restore]');if(restore){restoreActivity(restore.dataset.restore);return}const remove=e.target.closest('[data-remove]');if(remove){removeActivity(remove.dataset.remove);return}const detail=e.target.closest('[data-price-detail]');if(detail){showPriceDetail(detail.dataset.priceDetail);return}const logDetail=e.target.closest('[data-log-detail]');if(logDetail){showActivityLogs(logDetail.dataset.logDetail);return}if(e.target.id==='addActivityBtn')newActivity()});
-document.getElementById('activityFilters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;currentFilter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));if(window.riseLife)window.riseLife.renderActivities();else renderActivities()});
-document.getElementById('activityForm').addEventListener('submit',saveActivity);document.querySelector('[data-close-activity]').addEventListener('click',()=>document.getElementById('activityDialog').close());document.getElementById('activityType').addEventListener('change',updatePriceUnit);document.getElementById('periodSelect').addEventListener('change',renderStats);document.getElementById('reviewPricesBtn').addEventListener('click',()=>reviewPrices(true));document.getElementById('targetForm').addEventListener('submit',e=>{e.preventDefault();finishTargetPrompt(true)});document.getElementById('applyTargetUpdate').addEventListener('click',()=>finishTargetPrompt(true));document.getElementById('keepTarget').addEventListener('click',()=>finishTargetPrompt(false));document.querySelector('[data-target-close]').addEventListener('click',()=>finishTargetPrompt(false));document.getElementById('targetDialog').addEventListener('cancel',e=>{e.preventDefault();finishTargetPrompt(false)});document.getElementById('settingsBtn').addEventListener('click',()=>switchPage('settings'));document.getElementById('correctBalance').addEventListener('click',()=>{const desiredText=document.getElementById('correctedBalance').value,desired=Number(desiredText),current=balanceNow();if(!desiredText.trim()||!Number.isFinite(desired)){toast('Geçerli bir bakiye gir.');return}const delta=Math.round((desired-current)*100)/100;if(!delta){toast('Bakiye zaten bu tutarda.');return}const note=document.getElementById('balanceNote').value.trim();state.logs.push({id:uid(),kind:'balance-adjustment',name:'Bakiye düzeltmesi',category:'adjustment',type:'adjustment',quantity:Math.abs(delta),amount:Math.abs(delta),balanceDelta:delta,note,timestamp:Date.now()});save();render();document.getElementById('balanceNote').value='';toast('Bakiye düzeltmesi kaydedildi.')});
-document.getElementById('exportData').addEventListener('click',()=>downloadBackup());
-document.getElementById('exportActivityData').addEventListener('click',downloadActivityBackup);
-document.getElementById('importActivityData').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{pendingActivityBackup=validateActivityBackup(JSON.parse(await file.text()));const when=new Intl.DateTimeFormat('tr-TR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(pendingActivityBackup.createdAt)),existingIds=new Set(state.activities.map(activity=>activity.id)),updates=pendingActivityBackup.activities.filter(activity=>existingIds.has(activity.id)).length;document.getElementById('activityBackupSummary').innerHTML=`<p><b>Yedek tarihi:</b> ${esc(when)}</p><p><b>İçindeki aktivite:</b> ${pendingActivityBackup.activities.length}</p><p><b>Var olanla aynı kimlikte:</b> ${updates} · bunların ayarları yedektekiyle güncellenecek.</p><p>Dosyada hareket veya bakiye bulunmuyor. Mevcut kayıtların korunacak.</p>`;document.getElementById('activityBackupDialog').showModal()}catch(error){pendingActivityBackup=null;toast('Aktivite yedeği açılamadı. Dosya geçersiz veya desteklenmeyen biçimde; mevcut veriler değişmedi.');console.error(error)}event.target.value=''});
-document.getElementById('importData').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{pendingBackup=validateBackup(JSON.parse(await f.text()));const date=pendingBackup.createdAt?new Intl.DateTimeFormat('tr-TR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(pendingBackup.createdAt)):'Tarih belirtilmemiş';document.getElementById('backupSummary').innerHTML=`<p><b>Yedek tarihi:</b> ${esc(date)}</p><p><b>Aktivite:</b> ${pendingBackup.activities.length} · <b>Hareket:</b> ${pendingBackup.logs.length}</p><p><b>Yedek bakiyesi:</b> ${formatSigned(backupBalance(pendingBackup))} coin</p><p><b>Mevcut bakiye:</b> ${formatSigned(balanceNow())} coin</p>`;document.getElementById('backupDialog').showModal()}catch(err){toast('Yedek reddedildi: eksik alan veya geçersiz biçim. Mevcut veriler değişmedi.');console.error(err)}e.target.value=''});
-document.getElementById('resetData').addEventListener('click',()=>{if(!confirm('Tüm kayıtları, aktiviteleri ve fiyat geçmişini kalıcı olarak silmek istiyor musun?'))return;localStorage.removeItem(DB_KEY);state=loadState();save();render();toast('Veriler sıfırlandı.')});
-document.getElementById('activityDialog').addEventListener('click',e=>{if(e.target===document.getElementById('activityDialog'))document.getElementById('activityDialog').close()});
-if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(reg=>{const notice=document.getElementById('updateNotice'),show=()=>notice.hidden=false;if(reg.waiting&&navigator.serviceWorker.controller)show();reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)show()})});document.getElementById('reloadApp').addEventListener('click',()=>location.reload())}).catch(()=>{}))}
-document.getElementById('priceMode').addEventListener('change',e=>{state.priceMode=e.target.value;save();toast('Fiyat inceleme tercihi kaydedildi.')});
-document.getElementById('snoozeTarget').addEventListener('click',()=>finishTargetPrompt(false,true));
-document.getElementById('backupForm').addEventListener('submit',e=>e.preventDefault());document.querySelector('[data-backup-cancel]').addEventListener('click',()=>{pendingBackup=null;document.getElementById('backupDialog').close()});document.getElementById('cancelBackup').addEventListener('click',()=>{pendingBackup=null;document.getElementById('backupDialog').close()});
-document.getElementById('activityBackupForm').addEventListener('submit',event=>event.preventDefault());document.querySelector('[data-activity-backup-cancel]').addEventListener('click',()=>{pendingActivityBackup=null;document.getElementById('activityBackupDialog').close()});document.getElementById('cancelActivityBackup').addEventListener('click',()=>{pendingActivityBackup=null;document.getElementById('activityBackupDialog').close()});document.getElementById('activityBackupDialog').addEventListener('cancel',()=>{pendingActivityBackup=null});document.getElementById('applyActivityBackup').addEventListener('click',()=>{if(!pendingActivityBackup)return;const count=pendingActivityBackup.activities.length;mergeActivityBackup(pendingActivityBackup);save();pendingActivityBackup=null;document.getElementById('activityBackupDialog').close();render();toast(`${count} aktivite yüklendi; hareket geçmişin ve bakiyen korundu.`)});
-document.getElementById('mergeBackup').addEventListener('click',()=>{if(!pendingBackup)return;mergeBackup(pendingBackup);save();pendingBackup=null;document.getElementById('backupDialog').close();render();toast('Yedek hareket kimliklerine göre birleştirildi.')});
-document.getElementById('replaceBackup').addEventListener('click',()=>{if(!pendingBackup)return;downloadBackup(state,'-guvenlik');state=pendingBackup;pendingBackup=null;save();document.getElementById('backupDialog').close();render();toast('Yedek yüklendi; önceki durum güvenlik yedeği olarak indirildi.')});
-document.getElementById('acceptPriceChanges').addEventListener('click',()=>resolvePriceReview(true));document.getElementById('rejectPriceChanges').addEventListener('click',()=>resolvePriceReview(false));document.querySelector('[data-price-review-cancel]').addEventListener('click',()=>resolvePriceReview(false));document.getElementById('priceReviewDialog').addEventListener('cancel',e=>{e.preventDefault();resolvePriceReview(false)});
-
-async function updateStorageProtection(){const el=document.getElementById('storageProtectionStatus');if(!el)return;try{if(!navigator.storage?.persisted||!navigator.storage?.persist){el.textContent='Safari bu cihaz depolama korumasının durumunu bildirmiyor. Veriler normalde bu telefonda kalır; Safari web sitesi verilerini silmekten kaçın.';el.classList.add('is-unprotected');return}let protectedStorage=await navigator.storage.persisted();if(!protectedStorage)protectedStorage=await navigator.storage.persist();if(protectedStorage){el.textContent='Cihaz depolama koruması etkin. Safari depolama baskısı nedeniyle uygulama verilerini otomatik temizlememelidir. Safari ayarlarından web sitesi verilerini elle silmek yine verileri kaldırabilir.';el.classList.add('is-protected')}else{el.textContent='Safari depolama koruması isteğini kabul etmedi. Uygulamayı Ana Ekran simgesinden aç ve Safari ayarlarından web sitesi verilerini temizleme. Ek güvence için ara sıra JSON yedeği indir.';el.classList.add('is-unprotected')}}catch(error){el.textContent='Cihaz depolama koruması doğrulanamadı. Uygulama verileri tarayıcıda saklanır; ara sıra JSON yedeği indir.';el.classList.add('is-unprotected');console.warn('RISE LIFE storage persistence check failed',error)}}async function bootstrap(){let hasLocal=false;try{hasLocal=!!localStorage.getItem(DB_KEY)}catch{}if(!hasLocal){const raw=await readIndexedMirror();if(raw){try{state=validateBackup(JSON.parse(raw))}catch(error){console.error('Denge local mirror recovery failed',error)}}}document.body.classList.remove('app-loading');updateStorageProtection();if(state.activities.some(a=>!a.archived&&Date.now()-(state.activityReviews[a.id]||a.createdAt||0)>=7*86400000))reviewPrices(false);else{render();showTargetPrompt()}}
-bootstrap()
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) {
+    switchPage(tab.dataset.tab);
+    return;
+  }
+  const go = e.target.closest('[data-goto]');
+  if (go) {
+    switchPage(go.dataset.goto);
+    return;
+  }
+  const rec = e.target.closest('[data-record]');
+  if (rec) {
+    openRecord(rec.dataset.record);
+    return;
+  }
+  const pick = e.target.closest('[data-pick]');
+  if (pick) {
+    selectedActivity = state.activities.find((a) => a.id === pick.dataset.pick);
+    document.getElementById('recordTitle').textContent = 'Kaydı tamamla';
+    renderRecordContent();
+    return;
+  }
+  const edit = e.target.closest('[data-edit]');
+  if (edit) {
+    editActivity(edit.dataset.edit);
+    return;
+  }
+  const restore = e.target.closest('[data-restore]');
+  if (restore) {
+    restoreActivity(restore.dataset.restore);
+    return;
+  }
+  const remove = e.target.closest('[data-remove]');
+  if (remove) {
+    removeActivity(remove.dataset.remove);
+    return;
+  }
+  const detail = e.target.closest('[data-price-detail]');
+  if (detail) {
+    showPriceDetail(detail.dataset.priceDetail);
+    return;
+  }
+  const logDetail = e.target.closest('[data-log-detail]');
+  if (logDetail) {
+    showActivityLogs(logDetail.dataset.logDetail);
+    return;
+  }
+  if (e.target.id === 'addActivityBtn') newActivity();
+});
+document.getElementById('activityFilters').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-filter]');
+  if (!b) return;
+  currentFilter = b.dataset.filter;
+  document.querySelectorAll('.filter').forEach((x) => x.classList.toggle('active', x === b));
+  window.riseLife.renderActivities();
+});
+document.getElementById('activityForm').addEventListener('submit', saveActivity);
+document
+  .querySelector('[data-close-activity]')
+  .addEventListener('click', () => document.getElementById('activityDialog').close());
+document.getElementById('activityType').addEventListener('change', updatePriceUnit);
+document.getElementById('periodSelect').addEventListener('change', renderStats);
+document.getElementById('reviewPricesBtn').addEventListener('click', () => reviewPrices(true));
+document.getElementById('targetForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  finishTargetPrompt(true);
+});
+document.getElementById('applyTargetUpdate').addEventListener('click', () => finishTargetPrompt(true));
+document.getElementById('keepTarget').addEventListener('click', () => finishTargetPrompt(false));
+document.querySelector('[data-target-close]').addEventListener('click', () => finishTargetPrompt(false));
+document.getElementById('targetDialog').addEventListener('cancel', (e) => {
+  e.preventDefault();
+  finishTargetPrompt(false);
+});
+document.getElementById('settingsBtn').addEventListener('click', () => switchPage('settings'));
+document.getElementById('correctBalance').addEventListener('click', () => {
+  const desiredText = document.getElementById('correctedBalance').value,
+    desired = Number(desiredText),
+    current = balanceNow();
+  if (Math.abs(desired) > 1e12 || !desiredText.trim() || !Number.isFinite(desired)) {
+    toast('Geçerli bir bakiye gir.');
+    return;
+  }
+  const delta = coins(cents(desired) - cents(current));
+  if (Math.abs(delta) > 1e12) {
+    toast('Düzeltme tutarı çok büyük.');
+    return;
+  }
+  if (!delta) {
+    toast('Bakiye zaten bu tutarda.');
+    return;
+  }
+  const note = document.getElementById('balanceNote').value.trim();
+  state.logs.push({
+    id: uid(),
+    kind: 'balance-adjustment',
+    name: 'Bakiye düzeltmesi',
+    category: 'adjustment',
+    type: 'adjustment',
+    quantity: Math.abs(delta),
+    amount: Math.abs(delta),
+    balanceDelta: delta,
+    note,
+    timestamp: Date.now(),
+  });
+  save();
+  render();
+  document.getElementById('balanceNote').value = '';
+  toast('Bakiye düzeltmesi kaydedildi.');
+});
+document.getElementById('exportData').addEventListener('click', () => {
+  state.lastBackup = Date.now();
+  downloadBackup();
+  save();
+  render();
+});
+document.getElementById('exportActivityData').addEventListener('click', downloadActivityBackup);
+document.getElementById('importActivityData').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    pendingActivityBackup = validateActivityBackup(JSON.parse(await file.text()));
+    const when = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(
+        new Date(pendingActivityBackup.createdAt),
+      ),
+      existingIds = new Set(state.activities.map((activity) => activity.id)),
+      updates = pendingActivityBackup.activities.filter((activity) =>
+        existingIds.has(activity.id),
+      ).length;
+    document.getElementById('activityBackupSummary').innerHTML =
+      `<p><b>Yedek tarihi:</b> ${esc(when)}</p><p><b>İçindeki aktivite:</b> ${pendingActivityBackup.activities.length}</p><p><b>Var olanla aynı kimlikte:</b> ${updates} · bunların ayarları yedektekiyle güncellenecek.</p><p>Dosyada hareket veya bakiye bulunmuyor. Mevcut kayıtların korunacak.</p>`;
+    document.getElementById('activityBackupDialog').showModal();
+  } catch (error) {
+    pendingActivityBackup = null;
+    toast(
+      'Aktivite yedeği açılamadı. Dosya geçersiz veya desteklenmeyen biçimde; mevcut veriler değişmedi.',
+    );
+    console.error(error);
+  }
+  event.target.value = '';
+});
+document.getElementById('importData').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  try {
+    pendingBackup = validateBackup(JSON.parse(await f.text()));
+    const date = pendingBackup.createdAt
+      ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(
+          new Date(pendingBackup.createdAt),
+        )
+      : 'Tarih belirtilmemiş';
+    document.getElementById('backupSummary').innerHTML =
+      `<p><b>Yedek tarihi:</b> ${esc(date)}</p><p><b>Aktivite:</b> ${pendingBackup.activities.length} · <b>Hareket:</b> ${pendingBackup.logs.length}</p><p><b>Yedek bakiyesi:</b> ${formatSigned(backupBalance(pendingBackup))} coin</p><p><b>Mevcut bakiye:</b> ${formatSigned(balanceNow())} coin</p>`;
+    document.getElementById('backupDialog').showModal();
+  } catch (err) {
+    toast('Yedek reddedildi: eksik alan veya geçersiz biçim. Mevcut veriler değişmedi.');
+    console.error(err);
+  }
+  e.target.value = '';
+});
+document.getElementById('resetData').addEventListener('click', () => {
+  if (!confirm('Tüm kayıtları, aktiviteleri ve fiyat geçmişini kalıcı olarak silmek istiyor musun?'))
+    return;
+  state = freshState();
+  save(true);
+  render();
+  toast('Veriler sıfırlandı.');
+});
+document.getElementById('activityDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('activityDialog'))
+    document.getElementById('activityDialog').close();
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () =>
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => {
+        const notice = document.getElementById('updateNotice'),
+          show = () => (notice.hidden = false);
+        if (reg.waiting && navigator.serviceWorker.controller) show();
+        reg.addEventListener('updatefound', () => {
+          const worker = reg.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) show();
+          });
+        });
+        document.getElementById('reloadApp').addEventListener('click', () => location.reload());
+      })
+      .catch(() => {}),
+  );
+}
+document.getElementById('priceMode').addEventListener('change', (e) => {
+  state.priceMode = e.target.value;
+  if (state.priceMode !== 'confirm') {
+    state.pendingPriceChanges = [];
+    for (const a of state.activities) if (a.lastPriceReview) a.lastPriceReview.pending = false;
+  }
+  save();
+  toast('Fiyat inceleme tercihi kaydedildi.');
+});
+document.getElementById('snoozeTarget').addEventListener('click', () => finishTargetPrompt(false, true));
+document.getElementById('backupForm').addEventListener('submit', (e) => e.preventDefault());
+document.querySelector('[data-backup-cancel]').addEventListener('click', () => {
+  pendingBackup = null;
+  document.getElementById('backupDialog').close();
+});
+document.getElementById('cancelBackup').addEventListener('click', () => {
+  pendingBackup = null;
+  document.getElementById('backupDialog').close();
+});
+document
+  .getElementById('activityBackupForm')
+  .addEventListener('submit', (event) => event.preventDefault());
+document.querySelector('[data-activity-backup-cancel]').addEventListener('click', () => {
+  pendingActivityBackup = null;
+  document.getElementById('activityBackupDialog').close();
+});
+document.getElementById('cancelActivityBackup').addEventListener('click', () => {
+  pendingActivityBackup = null;
+  document.getElementById('activityBackupDialog').close();
+});
+document.getElementById('activityBackupDialog').addEventListener('cancel', () => {
+  pendingActivityBackup = null;
+});
+document.getElementById('applyActivityBackup').addEventListener('click', () => {
+  if (!pendingActivityBackup) return;
+  const count = pendingActivityBackup.activities.length;
+  mergeActivityBackup(pendingActivityBackup);
+  save();
+  pendingActivityBackup = null;
+  document.getElementById('activityBackupDialog').close();
+  render();
+  toast(`${count} aktivite yüklendi; hareket geçmişin ve bakiyen korundu.`);
+});
+document.getElementById('mergeBackup').addEventListener('click', () => {
+  if (!pendingBackup) return;
+  mergeBackup(pendingBackup);
+  save();
+  pendingBackup = null;
+  document.getElementById('backupDialog').close();
+  render();
+  toast('Yedek hareket kimliklerine göre birleştirildi.');
+});
+document.getElementById('replaceBackup').addEventListener('click', () => {
+  if (!pendingBackup) return;
+  downloadBackup(state, '-guvenlik');
+  state = pendingBackup;
+  pendingBackup = null;
+  save();
+  document.getElementById('backupDialog').close();
+  render();
+  toast('Yedek yüklendi; önceki durum güvenlik yedeği olarak indirildi.');
+});
+document.getElementById('acceptPriceChanges').addEventListener('click', () => resolvePriceReview(true));
+document.getElementById('rejectPriceChanges').addEventListener('click', () => resolvePriceReview(false));
+document
+  .querySelector('[data-price-review-cancel]')
+  .addEventListener('click', () => resolvePriceReview(false));
+document.getElementById('priceReviewDialog').addEventListener('cancel', (e) => {
+  e.preventDefault();
+  resolvePriceReview(false);
+});
+async function updateStorageProtection() {
+  const el = document.getElementById('storageProtectionStatus');
+  if (!el) return;
+  try {
+    if (!navigator.storage?.persisted || !navigator.storage?.persist) {
+      el.textContent =
+        'Safari bu cihaz depolama korumasının durumunu bildirmiyor. Veriler normalde bu telefonda kalır; Safari web sitesi verilerini silmekten kaçın.';
+      el.classList.add('is-unprotected');
+      return;
+    }
+    let protectedStorage = await navigator.storage.persisted();
+    if (!protectedStorage) protectedStorage = await navigator.storage.persist();
+    if (protectedStorage) {
+      el.textContent =
+        'Cihaz depolama koruması etkin. Safari depolama baskısı nedeniyle uygulama verilerini otomatik temizlememelidir. Safari ayarlarından web sitesi verilerini elle silmek yine verileri kaldırabilir.';
+      el.classList.add('is-protected');
+    } else {
+      el.textContent =
+        'Safari depolama koruması isteğini kabul etmedi. Uygulamayı Ana Ekran simgesinden aç ve Safari ayarlarından web sitesi verilerini temizleme. Ek güvence için ara sıra JSON yedeği indir.';
+      el.classList.add('is-unprotected');
+    }
+  } catch (error) {
+    el.textContent =
+      'Cihaz depolama koruması doğrulanamadı. Uygulama verileri tarayıcıda saklanır; ara sıra JSON yedeği indir.';
+    el.classList.add('is-unprotected');
+    console.warn('RISE LIFE storage persistence check failed', error);
+  }
+}
+async function bootstrap() {
+  try {
+    await recover();
+    document.body.classList.remove('app-loading');
+    updateStorageProtection();
+    refreshDay();
+  } catch (e) {
+    console.error(e);
+    document.body.classList.remove('app-loading');
+    warning(
+      'Kayıtlar güvenle açılamadı. Depolamayı silmeden diğer sekmeleri kapatıp tekrar dene.',
+      true,
+    );
+  }
+}
+let shownDay;
+function refreshDay() {
+  if (!ready || blocked) return;
+  shownDay = dayKey(Date.now());
+  if (
+    state.activities.some(
+      (a) =>
+        !a.archived && Date.now() - (state.activityReviews[a.id] || a.createdAt || 0) >= 7 * 86400000,
+    )
+  )
+    reviewPrices(false);
+  else {
+    render();
+    if (state.pendingPriceChanges?.length && state.priceMode === 'confirm') showPriceReview();
+    else showTargetPrompt();
+  }
+}
+function checkDay() {
+  if (!document.hidden && shownDay !== dayKey(Date.now())) refreshDay();
+}
+document.addEventListener('visibilitychange', checkDay);
+setInterval(checkDay, 30000);
+window.addEventListener('load', bootstrap);

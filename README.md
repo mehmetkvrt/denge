@@ -1,49 +1,32 @@
-# RISE LIFE · Kişisel Ekonomi
+# RISE LIFE
 
-Ücretsiz, Türkçe ve iPhone öncelikli kişisel ekonomi PWA'sı. Bilgisayar tarayıcısında da kullanılabilir; hareket kayıtları cihazın tarayıcısında kalır.
+Türkçe, iPhone öncelikli kişisel alışkanlık ve coin uygulaması. Sunucu hesabı, üçüncü taraf API veya abonelik gerektirmez.
 
-## Özellikler
+## Çalıştırma
 
-- Alışkanlık araması, en sık kullanılanlar önce sıralaması ve hızlı emoji seçenekleri.
-- Ana sayfada favoriler; adetli favorilerde doğrudan +1; tek seferlik iyi alışkanlıklarda Yapıldı düğmesi.
-- Mağaza için ayrı sekme, günlük ToDo ve en az 3 gün süren alışkanlık serileri.
-- Arşivlenen aktiviteleri kalıcı olarak silme; geçmiş hareketleri ve analiz toplamları korunur.
-- Adetli aktivite hedeflerinde tam sayı hedefi ve Türkçe virgüllü sayı girişi desteklenir; alan hataları anlaşılır mesajla bildirilir.
-- Son 8 hareketi düzenleme veya kalıcı silme; değişiklikler bakiye, seviye ve analizleri yeniden hesaplar.
-- İyi alışkanlıklardan yaşam boyu kazanılan coin ile seviye hesabı.
-- Analiz ekranında anlaşılır bakiye ve fiyat hesaplama açıklaması.
-- Proje içindeki `metinler.js` dosyasından uygulama yazılarını kod yapısına dokunmadan düzenleme.
-- JSON yedekleme, localStorage ve IndexedDB yerel kopyası, çevrimdışı uygulama kabuğu.
-- Tüm veriler için tam yedeğin yanında, hareket ve bakiyeyi içermeyen ayrı aktivite tanım yedeği alma ve yükleme.
-- Kötü alışkanlıklar arayüzde bu adla gösterilir.
+Proje dizininde `py -m http.server 8000 --bind 127.0.0.1` komutunu çalıştırıp http://127.0.0.1:8000 adresini aç. iPhone için HTTPS üzerinden aç ve Safari paylaş menüsünden **Ana Ekrana Ekle** seç. İlk yükleme çevrimiçi olmalı.
 
-## iPhone'da kullanım
+## Günlük kullanım
 
-Safari'de güvenli HTTPS adresini aç, Paylaş menüsünden **Ana Ekrana Ekle** seç. Günlük işlemlere alt menüden ulaş. Ekran yakınlaştırması kapalıdır; form alanlarında Safari'nin klavyeyle otomatik yakınlaştırmasını önlemek için yazı boyutu iPhone uyumlu tutulur.
+- **Ana sayfa** günlük görevleri, XP seviyesini, haftalık akışı ve favorileri gösterir. Favorileri sürükle veya yukarı okunu kullan. Gün sonundan uzak durduğun kötü alışkanlıkları onayla.
+- **Alışkanlıklar** ekranında üç noktayla düzenle veya arşivle. Günlük tek seferlik iyi alışkanlığı tekrar edilebilir yaparsan günlük görev listesinden çıkar. Hedef, miktar sınırı, zorluk ve fiyat karşılaştırma grubu ayrı ayarlanır.
+- **Mağaza** ürünün birim bedelini ilk etkin dakikalık iyi alışkanlığın süresine çevirir. Bekleme süresi ve borç kuralı satış sırasında kontrol edilir.
+- **Akışın → Tümünü gör** ekranında güne ve isme göre ara. Eski kayıtları düzenleyebilir veya silebilirsin. Yeni kayıtlardaki Geri al düğmesi kısa süre görünür.
+- **Analiz** ekranındaki 35 günlük haritadan bir gün seç. Haftalık rapor, fiyatlar, hesap dökümü ve gider senaryosunu incele.
+- **Ayarlar** üzerinden tema, birikim, harcama kuralı, fiyat dönemi ve onay biçimini değiştir.
 
-Kayıtlar Safari'nin cihaz içi alanında saklanır ve iPhone ile PC arasında eşitlenmez. Düzenli olarak **Ayarlar → Yedeği indir** seçeneğini kullan; JSON yedeğini başkalarıyla paylaşma.
+## Veri ve geçiş
 
-## Bilgisayarda açma
+Eski verilerin bulunduğu tarayıcı, profil, protokol, alan adı ve portu koru. Güncellemeden önce JSON yedeği al. Eski biçimdeki yerel veriler açılışta kontrol edilir. Eski hareketlerin tutarı korunur. XP geçmiş hareketlerden hesaplandığı için önceki seviye değişebilir.
 
-Proje klasöründe PowerShell açıp `py -m http.server 8000` komutunu çalıştır, ardından `http://localhost:8000` adresini aç.
+IndexedDB ana kayıtları, değişen hareketleri ve bir önceki sürümü kurtarmak için gereken farkı saklar. localStorage ikinci kopyadır. İki kopya da aynı cihazda olduğundan tarayıcı verilerini silmek ikisini birden kaldırabilir. Yedek indirme tarihi, indirme isteğini gösterir. Dosyanın gerçekten kaydedildiğini kontrol et. Yedekler şifrelenmez.
 
-## Seviye hesabı
+iPhone ve bilgisayar kendiliğinden eşitlenmez. Tam yedek birleştirmede aynı kimlikli hareketlerin son değişikliği ve silinme zamanı karşılaştırılır. Saatlerin doğru olması gerekir. Eşit zamanda yerel kayıt önceliklidir. Açılış bakiyesi ve kişisel tercihler yerel kalır. Aktivite yedeği yalnız tanımları taşır.
 
-Seviye 2 eşiği 100 coin, seviye 3 eşiği 201 coin, seviye 4 eşiği 303,01 coindir. Her yeni seviye aralığı bir önceki artıştan %1 daha geniştir. Yalnızca yaşam boyu iyi alışkanlık geliri sayılır; ceza ve harcamalar seviyeyi düşürmez.
+## Geliştirme
 
-## Fiyat değerlendirmesi
-
-Fiyatlar haftada en fazla bir kez değerlendirilir. Son 14 günlük miktar önceki 14 günle, hedefler ve benzer aktivite fiyatlarıyla karşılaştırılır. En az iki güncel kayıt olmadan değişiklik yapılmaz. Tek değerlendirmedeki fiyat değişimi %8 ile sınırlıdır. Mağazada talep, satın alınan miktar üzerinden ölçülür. Otomatik, onaylı ve kapalı inceleme seçenekleri Ayarlar'dadır. Bu kişisel puan ekonomisinin kuralıdır; resmi enflasyon ölçümü değildir.
-
-## Verilerin korunması
-
-Uygulama güncellemelerinde mevcut depolama anahtarları korunur; aynı tarayıcıdaki geçmiş kayıtlar devam eder. Bu yöntem tarayıcı verilerinin silinmesine karşı garanti vermez ve cihazlar arasında otomatik eşitleme sağlamaz. GitHub'a kaynak kodunu göndermek kullanıcının cihazındaki hareket kayıtlarını göndermez.
-
-## Sürüm yayımlama
-
-Güncel sürüm 1.0. Sürüm artırıldığında `app.js` sürüm numarası ile `sw.js` önbellek numarası birlikte güncellenir. GitHub Pages'e push sonrası iPhone'da yeni sürüm bildirimi çıktığında **Yenile** seç.
-## Uygulama yazılarını düzenleme
-
-Arayüz yazıları `metinler.js` dosyasındaki eşleştirme tablosundan düzenlenir. Sol taraftaki görünen metni koru, iki nokta üst üste sonrasındaki sağ değeri değiştir. Örneğin `"Mağaza": "Dükkan"` menüdeki “Mağaza” metnini değiştirir. Dosyayı kaydedip uygulamayı yenile. Dosya çevrimiçiyken güncel alınır, çevrimdışıyken son önbellekli kopya kullanılır.
-
-Hesaplama kurallarının sade ama ayrıntılı açıklaması `ANALIZ_RAPORU.md` dosyasındadır. `icon-180.png` iPhone ana ekran simgesinde ve uygulamanın üst başlığında; `icon.svg` tarayıcı sekmesi simgesinde ve web manifestinde kullanılır.
+- Sürüm ve çevrimdışı önbellek anahtarı `version.js` içindedir. Yeni dosyaları `sw.js` listesine ekle.
+- Metin eşleştirmeleri `metinler.js` içinde. Yeni metin için sol tarafa özgün ifadeyi, sağ tarafa karşılığını ekle.
+- Hesaplama açıklamaları [analiz raporunda](ANALIZ_RAPORU.md).
+- Birim testleri için `node --test tests/economy.test.cjs` çalıştır.
+- Tarayıcı testi için Playwright modülü ve Chrome bulunan ortamda `node tests/browser.cjs` çalıştır. Edge için PowerShell'de önce `$env:BROWSER='msedge'` ayarla. Test geçici tarayıcı profili kullanır.

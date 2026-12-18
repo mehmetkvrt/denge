@@ -1,5 +1,66 @@
-const CACHE='rise-life-shell-v13';
-const FILES=['./','./index.html','./styles.css','./extra.css','./details.css','./app.js','./rise-life.js','./metinler.js','./manifest.webmanifest','./icon.svg','./icon-180.png'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET')return;const requestUrl=new URL(event.request.url);if(requestUrl.pathname.endsWith('/metinler.js')){event.respondWith(fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy))}return response}).catch(()=>caches.match(event.request)));return}event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));return response}).catch(()=>caches.match('./index.html'))))});
+importScripts('./version.js');
+const CACHE = 'rise-life-shell-' + VERSION;
+const FILES = [
+  './',
+  './index.html',
+  './styles.css',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icon-180.png',
+  './metinler.js',
+  './version.js',
+  './src/backup.js',
+  './src/storage.js',
+  './src/economy.js',
+  './src/activities.js',
+  './src/stats.js',
+  './app.js',
+  './src/dashboard.js',
+  './rise-life.js',
+];
+self.addEventListener('install', (e) =>
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(FILES))
+      .then(() => self.skipWaiting()),
+  ),
+);
+self.addEventListener('activate', (e) =>
+  e.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith('rise-life-shell-') && k !== CACHE)
+            .map((k) => caches.delete(k)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  ),
+);
+self.addEventListener('fetch', (e) => {
+  const req = e.request,
+    url = new URL(req.url);
+  if (
+    req.method !== 'GET' ||
+    url.origin !== location.origin ||
+    !req.url.startsWith(self.registration.scope)
+  )
+    return;
+  e.respondWith(
+    (async () => {
+      const c = await caches.open(CACHE),
+        cached = await c.match(req);
+      if (cached && !url.pathname.endsWith('/metinler.js')) return cached;
+      try {
+        const r = await fetch(req);
+        if (r.ok && url.pathname.endsWith('/metinler.js')) await c.put(req, r.clone());
+        return r;
+      } catch {
+        return cached || (req.mode === 'navigate' ? await c.match('./index.html') : Response.error());
+      }
+    })(),
+  );
+});
