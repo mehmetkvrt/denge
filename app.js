@@ -454,26 +454,78 @@ document.getElementById('activityDialog').addEventListener('click', (e) => {
   if (e.target === document.getElementById('activityDialog'))
     document.getElementById('activityDialog').close();
 });
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () =>
-    navigator.serviceWorker
-      .register('./sw.js')
-      .then((reg) => {
-        const notice = document.getElementById('updateNotice'),
-          show = () => (notice.hidden = false);
-        if (reg.waiting && navigator.serviceWorker.controller) show();
-        reg.addEventListener('updatefound', () => {
-          const worker = reg.installing;
-          if (!worker) return;
-          worker.addEventListener('statechange', () => {
-            if (worker.state === 'installed' && navigator.serviceWorker.controller) show();
-          });
-        });
-        document.getElementById('reloadApp').addEventListener('click', () => location.reload());
-      })
-      .catch(() => {}),
-  );
+function setupUpdates() {
+  const status = document.getElementById('updateStatus');
+  const checkButton = document.getElementById('checkUpdates');
+  const notice = document.getElementById('updateNotice');
+  const workers = navigator.serviceWorker;
+  document.getElementById('reloadApp').onclick = () => location.reload();
+  if (!workers) {
+    checkButton.disabled = true;
+    status.textContent = 'Güncellemeleri denetlemek için uygulamayı HTTPS üzerinden aç.';
+    return;
+  }
+
+  let registration,
+    checking = false,
+    lastCheck = 0;
+  function readVersion() {
+    workers.controller?.postMessage({ type: 'RISE_VERSION' });
+  }
+  workers.addEventListener('message', (event) => {
+    if (event.source !== workers.controller || event.data?.type !== 'RISE_VERSION') return;
+    const version = event.data.version;
+    notice.hidden = version === APP_VERSION;
+    if (!notice.hidden) status.textContent = 'v' + version + ' hazır. Yenile düğmesine dokun.';
+  });
+  workers.addEventListener('controllerchange', readVersion);
+
+  function observe(worker) {
+    if (!worker) return;
+    const report = () => {
+      if (worker.state === 'redundant') {
+        status.textContent = 'Güncelleme yüklenemedi. Tekrar dene.';
+      } else if (worker.state === 'activated') {
+        status.textContent = '';
+        readVersion();
+      } else status.textContent = 'Uygulama dosyaları güncelleniyor…';
+    };
+    worker.addEventListener('statechange', report);
+    report();
+  }
+
+  async function check(manual = false) {
+    if (checking || (document.hidden && !manual)) return;
+    if (!manual && Date.now() - lastCheck < 30000) return;
+    checking = checkButton.disabled = true;
+    if (manual) status.textContent = 'Kontrol ediliyor…';
+    try {
+      if (!registration) {
+        registration = await workers.register('./sw.js', { updateViaCache: 'none' });
+        registration.addEventListener('updatefound', () => observe(registration.installing));
+        observe(registration.installing || registration.waiting);
+      }
+      if (!registration.installing && !registration.waiting) await registration.update();
+      lastCheck = Date.now();
+      if (manual && !registration.installing && !registration.waiting) {
+        status.textContent = 'Yeni bir sürüm bulunamadı.';
+      }
+      readVersion();
+    } catch (error) {
+      status.textContent = 'Güncelleme kontrol edilemedi. İnternet bağlantını kontrol edip tekrar dene.';
+      console.warn('RISE LIFE update', error);
+    } finally {
+      checking = checkButton.disabled = false;
+    }
+  }
+  checkButton.onclick = () => check(true);
+  document.addEventListener('visibilitychange', () => check());
+  window.addEventListener('pageshow', () => check());
+  window.addEventListener('online', () => check(true));
+  check();
 }
+window.addEventListener('load', setupUpdates);
+
 document.getElementById('priceMode').addEventListener('change', (e) => {
   state.priceMode = e.target.value;
   if (state.priceMode !== 'confirm') {

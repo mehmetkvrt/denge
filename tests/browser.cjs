@@ -1,6 +1,7 @@
 const { chromium } = require('playwright'),
   fs = require('node:fs'),
   assert = require('node:assert/strict');
+let simulateRelease = false;
 const server = require('node:http').createServer((req, res) => {
   const path = req.url === '/' ? 'index.html' : req.url.slice(1);
   if (!/^(src\/)?[\w.-]+$/.test(path) || !fs.existsSync(path) || !fs.statSync(path).isFile()) {
@@ -18,6 +19,7 @@ const server = require('node:http').createServer((req, res) => {
       svg: 'image/svg+xml',
     }[path.split('.').pop()] || 'text/plain',
   );
+  if (simulateRelease && path === 'version.js') return res.end("const VERSION = 'test-release';");
   res.end(fs.readFileSync(path));
 });
 server.listen(0, '127.0.0.1', async () => {
@@ -95,6 +97,14 @@ server.listen(0, '127.0.0.1', async () => {
     assert.equal(await page.evaluate(() => balanceNow()), 45);
     await page.screenshot({ path: require('path').join(require('os').tmpdir(), 'rise-dark.png') });
     await page.evaluate(() => navigator.serviceWorker.ready);
+    await click('#settingsBtn');
+    simulateRelease = true;
+    await click('#checkUpdates');
+    await page.waitForSelector('#updateNotice:not([hidden])', { timeout: 12000 });
+    await Promise.all([page.waitForEvent('load'), click('#reloadApp')]);
+    await page.waitForFunction(() => ready && !blocked && APP_VERSION === 'test-release');
+    assert.equal(await page.evaluate(() => balanceNow()), 45);
+    assert.equal(await page.isVisible('#updateNotice'), false);
     await context.setOffline(true);
     await page.reload();
     await page.waitForFunction(() => ready && !blocked);

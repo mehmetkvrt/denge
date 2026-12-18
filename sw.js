@@ -22,7 +22,11 @@ self.addEventListener('install', (e) =>
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(FILES))
+      .then((c) =>
+        c.addAll(
+          FILES.map((path) => new Request(new URL(path, self.registration.scope), { cache: 'reload' })),
+        ),
+      )
       .then(() => self.skipWaiting()),
   ),
 );
@@ -63,4 +67,9 @@ self.addEventListener('fetch', (e) => {
       }
     })(),
   );
+});
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'RISE_VERSION') {
+    event.source?.postMessage({ type: 'RISE_VERSION', version: VERSION });
+  }
 });
