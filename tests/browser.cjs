@@ -108,9 +108,15 @@ server.listen(0, '127.0.0.1', async () => {
     await click('#saveActivity');
     assert.equal(await page.evaluate(() => state.activities.length), 5);
     await click('[data-tab="home"]');
-    await click('#dailySummary summary');
+    assert.equal(await page.locator('#page-home .digest, #dailySummary').count(), 0);
+    await page.evaluate(() => warning('Yerel kopya yüklendi'));
+    await click('#saveStatus .dismiss-warning');
+    assert.equal(await page.locator('#saveStatus').isVisible(), false);
+    await click('[data-tab="todo"]');
+    await click('#dayReview summary');
     await click('[data-avoid]');
     await click('#closeDay');
+    await click('[data-tab="home"]');
     await page.waitForTimeout(550);
     const second = await context.newPage();
     await second.goto(url);

@@ -166,7 +166,8 @@
       ? `${todos.filter(doneToday).length}/${todos.length} tamamlandı bugün`
       : 'Tek seferlik iyi alışkanlık ekleyince burada görünür.';
     renderRecent();
-    dashboard();
+    const today = daysIndex.get(todayKey()) || [];
+    $('balanceTrend').textContent = 'Bugün ' + formatSigned(sumCoins(today, signedValue));
     applyCopy();
   }
   function renderActivities() {
@@ -201,6 +202,7 @@
       : '<div class="empty-hint">Mağazada ürün yok. ＋ Ürün düğmesiyle ekleyebilirsin.</div>';
   }
   function renderTodo() {
+    renderDayReview();
     const todos = activeActivities().filter(daily);
     $('todoList').innerHTML = todos.length
       ? todos

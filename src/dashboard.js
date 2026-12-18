@@ -74,11 +74,8 @@ function totals(logs) {
     formatSigned(coins(cents(income) - cents(cost)))
   );
 }
-function dashboard() {
-  const day = dayKey(Date.now()),
-    today = daysIndex.get(day) || [],
-    week = state.logs.filter((l) => l.timestamp >= weekStart());
-  el('balanceTrend').textContent = 'Bugün ' + formatSigned(sumCoins(today, signedValue));
+function renderDayReview() {
+  const day = dayKey(Date.now()), today = daysIndex.get(day) || [];
   const avoid = state.activities.filter(
     (a) => !a.archived && a.category === 'bad' && !today.some((l) => l.activityId === a.id),
   );
@@ -95,53 +92,20 @@ function dashboard() {
       (state.reserve || 0) +
       '"></progress>'
     : '';
-  const tasks = state.activities.filter((a) => !a.archived && daily(a));
-  const goals = state.activities.filter(
-    (a) => !a.archived && a.category === 'good' && a.target && a.targetPeriod === 'day',
-  );
-  const done = goals.filter(
-    (a) => today.filter((l) => l.activityId === a.id).reduce((s, l) => s + l.quantity, 0) >= a.target,
-  ).length;
-  const open = document.querySelector('#dailySummary details')?.open;
-  el('dailySummary').innerHTML =
-    `<article class="panel digest"><div class="split"><h2>Bu hafta</h2><button class="text-btn" data-goto="stats">Rapor ↗</button></div>
- <p>${totals(week)}</p>
- ${
-   tasks.length
-     ? '<div class="dailyTasks"><b>Bugünkü görevler</b>' +
-       tasks
-         .slice(0, 4)
-         .map((a) => {
-           const done = today.some((l) => l.activityId === a.id);
-           return (
-             '<button data-todo-done="' +
-             a.id +
-             '" ' +
-             (done ? 'disabled' : '') +
-             '><span>' +
-             (done ? '✓ ' : '○ ') +
-             esc(a.name) +
-             '</span><strong>' +
-             (done ? 'Tamamlandı' : '+' + money(a.price)) +
-             '</strong></button>'
-           );
-         })
-         .join('') +
-       '</div>'
-     : ''
- }${goals.length ? '<p>Günlük hedefler · ' + done + ' / ' + goals.length + '</p>' : ''}${saved}
+  const open = document.querySelector('#dayReview details')?.open;
+  el('dayReview').innerHTML = `<article class="panel digest">${saved}
  <details><summary>Gün sonu · ${state.closures?.[day] ? 'Onaylandı' : 'Günü değerlendir'}</summary>
  <p>${totals(today)}</p>${avoid.map((a) => '<button class="secondary-btn" data-avoid="' + a.id + '">' + (state.checkins?.[a.id + '_' + day] ? '✓ Onayı kaldır' : 'Bugün uzak durdum') + ' · ' + esc(a.name) + '</button>').join('')}
  <button class="primary-btn" id="closeDay">${state.closures?.[day] ? 'Onayı geri al' : 'Günü onayla'}</button></details>
  ${!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000 ? '<button class="text-btn" data-goto="settings">Haftalık JSON yedeğini al ↗</button>' : ''}</article>`;
-  if (open) document.querySelector('#dailySummary details').open = true;
+  if (open) document.querySelector('#dayReview details').open = true;
   el('closeDay').onclick = () => {
     state.closures ??= {};
     state.closures[day] = state.closures[day] ? 0 : Date.now();
     save();
     render();
   };
-  for (const b of el('dailySummary').querySelectorAll('[data-avoid]'))
+  for (const b of el('dayReview').querySelectorAll('[data-avoid]'))
     b.onclick = () => {
       const key = b.dataset.avoid + '_' + day;
       state.checkins ??= {};

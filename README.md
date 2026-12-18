@@ -8,7 +8,7 @@ Proje dizininde `py -m http.server 8000 --bind 127.0.0.1` komutunu çalıştır�
 
 ## Günlük kullanım
 
-- **Ana sayfa** günlük görevleri, XP seviyesini, haftalık akışı ve favorileri gösterir. Favorileri sürükle veya yukarı okunu kullan. Gün sonundan uzak durduğun kötü alışkanlıkları onayla.
+- **Ana sayfa** bakiyeyi, XP seviyesini, son hareketleri ve favorileri gösterir. Favorileri sürükle veya yukarı okunu kullan. **Yapılacaklar → Gün sonu** bölümünden uzak durduğun kötü alışkanlıkları onayla.
 - **Alışkanlıklar** ekranında üç noktayla düzenle veya arşivle. Günlük tek seferlik iyi alışkanlığı tekrar edilebilir yaparsan günlük görev listesinden çıkar. Hedef, miktar sınırı, zorluk ve fiyat karşılaştırma grubu ayrı ayarlanır.
 - **Mağaza** ürünün birim bedelini ilk etkin dakikalık iyi alışkanlığın süresine çevirir. Bekleme süresi ve borç kuralı satış sırasında kontrol edilir.
 - **Akışın → Tümünü gör** ekranında güne ve isme göre ara. Eski kayıtları düzenleyebilir veya silebilirsin. Yeni kayıtlardaki Geri al düğmesi kısa süre görünür.

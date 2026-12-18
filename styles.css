@@ -2285,6 +2285,22 @@ h1 em {
   z-index: 60;
   font-size: 14px;
 }
+#saveStatus:has(.dismiss-warning) {
+  min-height: 44px;
+  padding-inline: 46px;
+}
+#saveStatus .dismiss-warning {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  font-size: 24px;
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+}
 #saveStatus button,
 .toast button {
   padding: 9px;
@@ -2472,9 +2488,6 @@ input[data-proposal] {
     grid-row: 3/12;
     align-self: start;
   }
-  #page-home #dailySummary {
-    grid-column: 1;
-  }
   #page-home .balance-card {
     grid-row: 2/4;
   }
@@ -2645,24 +2658,6 @@ input[data-proposal] {
     transition: none !important;
   }
 }
-.dailyTasks button {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  border: none;
-  width: 100%;
-  background: var(--green-light);
-  color: var(--green);
-  border-radius: 12px;
-  text-align: left;
-  padding: 12px;
-}
-.dailyTasks button:disabled {
-  opacity: 0.75;
-}
-.dailyTasks strong {
-  white-space: nowrap;
-}
 #quickList {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
   background: transparent;
@@ -2705,9 +2700,6 @@ input[data-proposal] {
   #page-home .level-card {
     grid-row: 3;
   }
-  #page-home #dailySummary {
-    grid-row: 4;
-  }
   #page-home .quick-head {
     grid-row: 2;
     grid-column: 2;
@@ -2718,7 +2710,7 @@ input[data-proposal] {
     margin-top: 65px;
   }
   #page-home .todo-teaser {
-    grid-row: 5;
+    grid-row: 4;
   }
   #page-home .section-head {
     grid-row: 4;

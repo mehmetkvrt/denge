@@ -39,6 +39,15 @@ function warning(message, lock = false) {
   const el = document.getElementById('saveStatus');
   el.hidden = false;
   el.textContent = message;
+  if (!lock) {
+    const close = document.createElement('button');
+    close.className = 'dismiss-warning';
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Uyarıyı kapat');
+    close.textContent = '×';
+    close.onclick = () => { el.hidden = true; };
+    el.append(close);
+  }
   if (lock) {
     blocked = true;
     document.querySelector('.app-shell').inert = true;
