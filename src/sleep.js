@@ -142,6 +142,36 @@ document.getElementById('sleepFile').addEventListener('change', async event => {
   }
   event.target.value = '';
 });
+function previewSleepPaste(raw) {
+  if (blocked || !ready) return;
+  pendingSleep = null;
+  if (typeof raw !== 'string' || raw.length > 1000000) throw Error('Geçersiz metin');
+  pendingSleep = parseSleepImport(raw);
+  document.getElementById('sleepPreview').textContent = sleepPreviewText(pendingSleep);
+  document.getElementById('sleepDialog').showModal();
+}
+document.getElementById('pasteSleep').onclick = async () => {
+  if (blocked || !ready) return;
+  const fallback = document.getElementById('sleepPasteFallback');
+  try {
+    if (!navigator.clipboard?.readText) throw Error('Pano erişimi yok');
+    previewSleepPaste(await navigator.clipboard.readText());
+    fallback.hidden = true;
+    document.getElementById('sleepPasteText').value = '';
+  } catch {
+    fallback.hidden = false;
+    toast('Pano okunamadı veya uyku verisi geçersiz. Metni aşağıya yapıştırabilirsin.');
+  }
+};
+document.getElementById('confirmSleepPaste').onclick = () => {
+  try {
+    previewSleepPaste(document.getElementById('sleepPasteText').value);
+    document.getElementById('sleepPasteText').value = '';
+    document.getElementById('sleepPasteFallback').hidden = true;
+  } catch {
+    toast('Uyku metni geçersiz. Kestirmenin JSON çıktısını kontrol et.');
+  }
+};
 document.getElementById('saveSleep').onclick = () => {
   if (!pendingSleep || blocked) return;
   persistSleep(pendingSleep);

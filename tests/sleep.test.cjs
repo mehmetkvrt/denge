@@ -15,6 +15,13 @@ test('Uyku aralıkları çakışınca iki kez sayılmaz',()=>{
 test('Geçersiz tarih reddedilir',()=>{
   assert.throws(()=>parse({format:'rise-life-sleep-v1',samples:[{start:'x',end:'y'}]}));
 });
+
+test('Pano önizlemesi geçersiz ve büyük metni reddeder',()=>{
+  ctx.ready=true;
+  ctx.blocked=false;
+  for (const raw of ['', 'not json', 'x'.repeat(1000001)])
+    assert.throws(()=>vm.runInContext('previewSleepPaste('+JSON.stringify(raw)+')',ctx));
+});
 test('Saat dilimsiz ve takvimde olmayan tarihler reddedilir',()=>{
   for (const start of ['2025-01-01T23:00:00','2025-02-30T23:00:00Z']) {
     assert.throws(()=>parse({format:'rise-life-sleep-v1',samples:[{start,end:'2025-03-01T06:00:00Z'}]}));

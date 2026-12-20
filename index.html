@@ -331,7 +331,13 @@
           </form>
           <article class="panel settings-panel">
             <h2>Apple Sağlık · Uyku</h2>
-            <p class="muted-copy">Kestirmeden dışa aktardığın tek gecelik uyku dosyasını yükle.</p>
+            <p class="muted-copy">Kestirmenin panoya kopyaladığı uyku kaydını içe aktar veya bir dosya yükle.</p>
+            <button class="secondary-btn" id="pasteSleep" type="button">Panodan uyku aktar</button>
+            <div id="sleepPasteFallback" hidden>
+              <label for="sleepPasteText">Uyku JSON metnini buraya yapıştır</label>
+              <textarea id="sleepPasteText" rows="4" autocomplete="off" spellcheck="false"></textarea>
+              <button class="secondary-btn" id="confirmSleepPaste" type="button">Önizle</button>
+            </div>
             <label class="tick"><input type="checkbox" id="autoSleep"> Kestirme bağlantısından gelen uyku özetini otomatik kaydet</label>
             <p class="form-note">Bu seçeneği açarsan bağlantıdan gelen son 48 saatlik uyku özeti onaysız kaydedilir. Yalnız kendi kestirmeni kullan.</p>
             <label class="secondary-btn file-label">Uyku dosyası yükle

@@ -104,6 +104,12 @@ async function main() {
     await evaluate("document.querySelector('[data-tab=stats]').click()");
     await until("document.getElementById('sleepWeekSummary').textContent.includes('7 sa 0 dk')");
     assert.equal(await evaluate("document.getElementById('sleepWeekRows').children.length"),1);
+    await evaluate(`Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      readText:async()=>${JSON.stringify(JSON.stringify(sample(start,end)))}
+    }}); document.getElementById('pasteSleep').click()`);
+    await until("document.getElementById('sleepDialog').open");
+    await evaluate("document.getElementById('cancelSleep').click(); Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>{throw Error('denied')}}}); document.getElementById('pasteSleep').click()");
+    await until("!document.getElementById('sleepPasteFallback').hidden");
     // Corrupt only this disposable profile's primary metadata.
     await evaluate(`new Promise((resolve,reject)=>{
       const tx=db.transaction('state','readwrite'), store=tx.objectStore('state');
