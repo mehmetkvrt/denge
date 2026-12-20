@@ -197,6 +197,16 @@
           </div>
           <div id="reports"></div>
           <div class="stats-grid" id="statsGrid"></div>
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">SON 7 GÜN</p>
+                <h2>Uyku kayıtları</h2>
+              </div>
+            </div>
+            <p id="sleepWeekSummary" class="muted-copy" role="status"></p>
+            <div id="sleepWeekRows" class="price-table"></div>
+          </article>
           <article class="panel chart-panel">
             <div class="panel-heading">
               <div>
@@ -320,6 +330,16 @@
             <button class="primary-btn">Tercihleri kaydet</button>
           </form>
           <article class="panel settings-panel">
+            <h2>Apple Sağlık · Uyku</h2>
+            <p class="muted-copy">Kestirmeden dışa aktardığın tek gecelik uyku dosyasını yükle.</p>
+            <label class="tick"><input type="checkbox" id="autoSleep"> Kestirme bağlantısından gelen uyku özetini otomatik kaydet</label>
+            <p class="form-note">Bu seçeneği açarsan bağlantıdan gelen son 48 saatlik uyku özeti onaysız kaydedilir. Yalnız kendi kestirmeni kullan.</p>
+            <label class="secondary-btn file-label">Uyku dosyası yükle
+              <input id="sleepFile" type="file" accept=".json,application/json" hidden>
+            </label>
+            <p id="sleepLatest" class="muted-copy" role="status"></p>
+          </article>
+          <article class="panel settings-panel">
             <div>
               <h2>Bakiye düzelt</h2>
               <p class="muted-copy">
@@ -435,7 +455,7 @@
       </nav>
     </div>
 
-    <dialog id="recordDialog" class="modal">
+    <dialog id="recordDialog" class="modal" aria-labelledby="recordTitle">
       <form method="dialog" id="recordForm">
         <button class="modal-close" aria-label="Kapat">×</button>
         <p class="eyebrow">YENİ KAYIT</p>
@@ -443,7 +463,7 @@
         <div id="recordContent"></div>
       </form>
     </dialog>
-    <dialog id="logEditDialog" class="modal">
+    <dialog id="logEditDialog" class="modal" aria-label="Kaydı düzenle">
       <form method="dialog" id="logEditForm">
         <button class="modal-close" type="button" id="closeLogEdit" aria-label="Kapat">×</button>
         <p class="eyebrow">HAREKET GEÇMİŞİ</p>
@@ -469,7 +489,7 @@
         ><button class="danger-btn full" id="deleteLogEdit" type="button">Bu hareketi kalıcı sil</button>
       </form>
     </dialog>
-    <dialog id="activityDialog" class="modal">
+    <dialog id="activityDialog" class="modal" aria-labelledby="activityDialogTitle">
       <form method="dialog" id="activityForm">
         <button class="modal-close" type="button" data-close-activity aria-label="Kapat">×</button>
         <p class="eyebrow">KENDİ EKONOMİN</p>
@@ -566,7 +586,7 @@
         <button class="primary-btn full" id="saveActivity" value="save">Kaydet</button>
       </form>
     </dialog>
-    <dialog id="targetDialog" class="modal">
+    <dialog id="targetDialog" class="modal" aria-label="Aktivite hedefi">
       <form method="dialog" id="targetForm">
         <button class="modal-close" type="button" data-target-close aria-label="Kapat">×</button>
         <p class="eyebrow">HEDEFİNİ GÜNCELLE</p>
@@ -590,7 +610,7 @@
         ><button class="text-btn full" id="snoozeTarget" type="button">30 gün sonra hatırlat</button>
       </form>
     </dialog>
-    <dialog id="backupDialog" class="modal">
+    <dialog id="backupDialog" class="modal" aria-label="Yedek yükle">
       <form method="dialog" id="backupForm">
         <button class="modal-close" type="button" data-backup-cancel aria-label="Kapat">×</button>
         <p class="eyebrow">YEDEK ÖNİZLEMESİ</p>
@@ -607,7 +627,7 @@
         ><button class="text-btn full" id="cancelBackup" type="button">İptal</button>
       </form>
     </dialog>
-    <dialog id="activityBackupDialog" class="modal">
+    <dialog id="activityBackupDialog" class="modal" aria-label="Aktiviteleri yükle">
       <form method="dialog" id="activityBackupForm">
         <button class="modal-close" type="button" data-activity-backup-cancel aria-label="Kapat">
           ×
@@ -624,7 +644,7 @@
         ><button class="text-btn full" id="cancelActivityBackup" type="button">İptal</button>
       </form>
     </dialog>
-    <dialog id="priceReviewDialog" class="modal">
+    <dialog id="priceReviewDialog" class="modal" aria-label="Önerilen fiyat değişiklikleri">
       <form method="dialog">
         <button class="modal-close" type="button" data-price-review-cancel aria-label="Kapat">×</button>
         <p class="eyebrow">HAFTALIK FİYAT İNCELEMESİ</p>
@@ -640,6 +660,13 @@
         </button>
       </form>
     </dialog>
+    <dialog id="sleepDialog" class="modal" aria-label="Uyku kaydını doğrula" aria-describedby="sleepPreview">
+      <h2>Uyku kaydını doğrula</h2>
+      <p id="sleepPreview"></p>
+      <p>Bu güne ait mevcut uyku özeti güncellenir. Coin eklenmez.</p>
+      <button id="saveSleep" class="primary-btn">Kaydet</button>
+      <button id="cancelSleep" class="secondary-btn">Vazgeç</button>
+    </dialog>
     <div id="updateNotice" class="update-notice" hidden>
       <span>Yeni RISE LIFE sürümü hazır.</span><button type="button" id="reloadApp">Yenile</button>
     </div>
@@ -653,6 +680,7 @@
     <script src="src/stats.js"></script>
     <script src="app.js"></script>
     <script src="src/storage.js"></script>
+    <script src="src/sleep.js"></script>
     <script src="src/dashboard.js"></script>
     <script src="rise-life.js"></script>
   </body>

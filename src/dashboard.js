@@ -11,6 +11,11 @@ function readRules(a) {
   a.repeatable = el('repeatable').checked;
 }
 function preferences() {
+  el('autoSleep').checked = !!state.autoSleep;
+  const nights = Object.values(state.sleepNights || {}).sort((a,b)=>b.end-a.end);
+  el('sleepLatest').textContent = nights.length
+    ? 'Son uyku · '+new Date(nights[0].end).toLocaleDateString('tr-TR')+' · '+nights[0].minutes+' dk'
+    : 'Henüz uyku kaydı yok.';
   for (const key of ['debtMode', 'debtLimit', 'goalAmount', 'reserve', 'goalName'])
     el(key).value = state[key] ?? (key === 'debtMode' ? 'free' : '');
   for (const key of ['dark', 'fullWeeks']) el(key).checked = !!state[key];

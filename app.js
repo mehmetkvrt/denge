@@ -426,6 +426,7 @@ document.getElementById('importActivityData').addEventListener('change', async (
 document.getElementById('importData').addEventListener('change', async (e) => {
   const f = e.target.files?.[0];
   if (!f) return;
+  pendingBackup = null;
   try {
     pendingBackup = validateBackup(JSON.parse(await f.text()));
     const date = pendingBackup.createdAt
@@ -437,6 +438,7 @@ document.getElementById('importData').addEventListener('change', async (e) => {
       `<p><b>Yedek tarihi:</b> ${esc(date)}</p><p><b>Aktivite:</b> ${pendingBackup.activities.length} · <b>Hareket:</b> ${pendingBackup.logs.length}</p><p><b>Yedek bakiyesi:</b> ${formatSigned(backupBalance(pendingBackup))} coin</p><p><b>Mevcut bakiye:</b> ${formatSigned(balanceNow())} coin</p>`;
     document.getElementById('backupDialog').showModal();
   } catch (err) {
+    pendingBackup = null;
     toast('Yedek reddedildi: eksik alan veya geçersiz biçim. Mevcut veriler değişmedi.');
     console.error(err);
   }
@@ -541,6 +543,9 @@ document.querySelector('[data-backup-cancel]').addEventListener('click', () => {
   pendingBackup = null;
   document.getElementById('backupDialog').close();
 });
+document.getElementById('backupDialog').addEventListener('cancel', () => {
+  pendingBackup = null;
+});
 document.getElementById('cancelBackup').addEventListener('click', () => {
   pendingBackup = null;
   document.getElementById('backupDialog').close();
@@ -631,6 +636,7 @@ async function bootstrap() {
     document.body.classList.remove('app-loading');
     updateStorageProtection();
     refreshDay();
+    receiveSleepFragment();
   } catch (e) {
     console.error(e);
     document.body.classList.remove('app-loading');

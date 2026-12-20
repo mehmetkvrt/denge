@@ -1,4 +1,5 @@
 function renderStats() {
+  renderSleepWeek();
   const period = document.getElementById('periodSelect').value;
   const start = new Date();
   start.setHours(0, 0, 0, 0);

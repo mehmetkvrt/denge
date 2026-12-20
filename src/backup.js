@@ -29,11 +29,23 @@ const safeId = (id) =>
   typeof id === 'string' && /^[\w-]{1,180}$/.test(id) && !Object.hasOwn(Object.prototype, id);
 function normalize(data) {
   if (!Array.isArray(data?.activities) || !Array.isArray(data.logs)) throw Error('Eksik kayıtlar');
+  if (data.sleepNights != null) {
+    if (typeof data.sleepNights !== 'object' || Array.isArray(data.sleepNights)) throw Error('Uyku kayıtları');
+    for (const [day, night] of Object.entries(data.sleepNights)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !night) throw Error('Uyku günü');
+      night.start = stamp(night.start);
+      night.end = stamp(night.end);
+      night.minutes = numberField(night.minutes, 0, 1440);
+      night.updatedAt = stamp(night.updatedAt ?? night.end);
+      if (night.end <= night.start || night.end-night.start > 86400000 ||
+          night.minutes > Math.ceil((night.end-night.start)/60000)) throw Error('Uyku aralığı');
+    }
+  }
   for (const key of ['createdAt', 'savedAt', 'revision'])
     if (data[key] != null) data[key] = stamp(data[key]);
   if (data.revision != null && (!Number.isSafeInteger(data.revision) || data.revision > 1e12))
     throw Error('Sürüm');
-  for (const key of ['dark', 'fullWeeks'])
+  for (const key of ['dark', 'fullWeeks', 'autoSleep'])
     if (data[key] != null && typeof data[key] !== 'boolean') throw Error('Tercih');
   data.openingBalance = numberField(data.openingBalance ?? data.startingBalance ?? 0);
   data.priceMode = ['auto', 'off', 'confirm'].includes(data.priceMode) ? data.priceMode : 'auto';
@@ -293,6 +305,11 @@ function mergeActivityBackup(incoming) {
   state.activities = [...activities.values()];
 }
 function mergeBackup(incoming) {
+  state.sleepNights ??= {};
+  for (const [day, night] of Object.entries(incoming.sleepNights || {})) {
+    if (!state.sleepNights[day] || night.updatedAt > state.sleepNights[day].updatedAt)
+      state.sleepNights[day] = night;
+  }
   const activities = new Map(state.activities.map((a) => [a.id, a]));
   for (const next of incoming.activities) {
     const current = activities.get(next.id);

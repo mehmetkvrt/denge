@@ -2723,3 +2723,4 @@ input[data-proposal] {
     margin-top: 88px;
   }
 }
+#sleepPreview { white-space: pre-line; }
