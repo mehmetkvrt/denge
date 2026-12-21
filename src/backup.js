@@ -1,3 +1,57 @@
+const CATALOG_REVISION = 1;
+function isSmoking(a) {
+  return !!a && a.category === 'bad' && /^(sigara|sigara içmek)$/i.test(
+    String(a.name).trim().toLocaleLowerCase('tr-TR'),
+  );
+}
+function applyCatalog(data) {
+  let changed = false;
+  const catalogGoodIds = new Set();
+  for (const entry of starterActivities.filter((a) => a.category === 'good' || isSmoking(a))) {
+    const name = entry.name.trim().toLocaleLowerCase('tr-TR');
+    const aliases = entry.name === 'Günlük Tutma' ? ['günlük tutmak'] : [];
+    const existing = data.activities.find((a) => a.id === entry.id ||
+      (a.category === entry.category && (a.name.trim().toLocaleLowerCase('tr-TR') === name ||
+        aliases.includes(a.name.trim().toLocaleLowerCase('tr-TR')) ||
+        (isSmoking(entry) && isSmoking(a)))));
+    if (!existing) {
+      data.activities.push({ ...structuredClone(entry), createdAt: Date.now() });
+      if (entry.category === 'good') catalogGoodIds.add(entry.id);
+      changed = true;
+    } else if (isSmoking(entry) && (existing.price !== 0 || existing.archived)) {
+      Object.assign(existing, { price: 0, archived: false, type: 'count', target: null,
+        targetPromptPending: false, updatedAt: Date.now() });
+      changed = true;
+    }
+    if (existing && entry.category === 'good') {
+      catalogGoodIds.add(existing.id);
+      if (existing.catalogArchived) {
+        existing.archived = false;
+        delete existing.catalogArchived;
+        existing.updatedAt = Date.now();
+        changed = true;
+      }
+    }
+  }
+  for (const a of data.activities) {
+    if (((a.category === 'bad' && !isSmoking(a)) ||
+        (a.category === 'good' && !catalogGoodIds.has(a.id))) && !a.archived) {
+      a.archived = true;
+      a.archivedAt = a.updatedAt = Date.now();
+      if (a.category === 'good') a.catalogArchived = true;
+      changed = true;
+    }
+  }
+  if (Array.isArray(data.pendingPriceChanges)) {
+    const pending = data.pendingPriceChanges.filter((p) =>
+      !data.activities.some((a) => a.id === p.id && isSmoking(a)));
+    if (pending.length !== data.pendingPriceChanges.length) {
+      data.pendingPriceChanges = pending;
+      changed = true;
+    }
+  }
+  return changed;
+}
 function freshState() {
   return {
     schemaVersion: 2,
@@ -67,7 +121,7 @@ function normalize(data) {
   const ids = new Set();
   for (const a of data.activities) {
     if (!safeId(a.id)) throw Error('Kimlik');
-    a.price = numberField(a.price, 0.01, 1e8);
+    a.price = numberField(a.price, isSmoking(a) ? 0 : 0.01, 1e8);
     if (Math.abs(cents(a.price) - 100 * a.price) > 0.00001) throw Error('Fiyat hassasiyeti');
     if (a.target != null) a.target = numberField(a.target, 0);
     for (const k of ['repeatable', 'archived', 'favorite', 'targetPromptPending'])
@@ -169,7 +223,7 @@ function validateBackup(data) {
       !cats.includes(a.category) ||
       !types.includes(a.type) ||
       !Number.isFinite(Number(a.price)) ||
-      Number(a.price) <= 0
+      (Number(a.price) <= 0 && !(isSmoking(a) && Number(a.price) === 0))
     )
       throw Error('invalid activity');
     ids.add(a.id);

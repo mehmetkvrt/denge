@@ -9,6 +9,7 @@ const FILES = [
   './icon-180.png',
   './metinler.js',
   './version.js',
+  './src/catalog.js',
   './src/backup.js',
   './src/storage.js',
   './src/sleep.js',

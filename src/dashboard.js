@@ -81,9 +81,7 @@ function totals(logs) {
 }
 function renderDayReview() {
   const day = dayKey(Date.now()), today = daysIndex.get(day) || [];
-  const avoid = state.activities.filter(
-    (a) => !a.archived && a.category === 'bad' && !today.some((l) => l.activityId === a.id),
-  );
+  const avoid = [];
   const saved = state.goalAmount
     ? '<p>' +
       esc(state.goalName || 'Birikim') +

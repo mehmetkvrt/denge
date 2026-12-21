@@ -1,0 +1,245 @@
+// Koddan yönetilen başlangıç kataloğu.
+const starterActivities = [
+  {
+    "id": "mxma53sngefm1",
+    "name": "DMN",
+    "category": "good",
+    "type": "minute",
+    "price": 1,
+    "originalPrice": 1,
+    "icon": "\ud83e\udde0",
+    "target": 30,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxma6lkil7gga",
+    "name": "Bo\u015f Durma",
+    "category": "good",
+    "type": "minute",
+    "price": 1,
+    "originalPrice": 1,
+    "icon": "\ud83d\ude36",
+    "target": null,
+    "targetPeriod": "week"
+  },
+  {
+    "id": "mxmabfg0515va",
+    "name": "Ev \u0130\u015fleri",
+    "category": "good",
+    "type": "minute",
+    "price": 1.5,
+    "originalPrice": 1.5,
+    "icon": "\ud83e\uddfa",
+    "target": 15,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmacnmy5ouo9",
+    "name": "Kitap Okumak",
+    "category": "good",
+    "type": "minute",
+    "price": 1.5,
+    "originalPrice": 1.5,
+    "icon": "\ud83d\udcda",
+    "target": 30,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmadn2zeb5vb",
+    "name": "Ko\u015fu",
+    "category": "good",
+    "type": "minute",
+    "price": 1.5,
+    "originalPrice": 1.5,
+    "icon": "\ud83c\udfc3\u200d\u2642\ufe0f",
+    "target": 90,
+    "targetPeriod": "week"
+  },
+  {
+    "id": "mxmaeaknwkwos",
+    "name": "Meditasyon",
+    "category": "good",
+    "type": "minute",
+    "price": 2,
+    "originalPrice": 2,
+    "icon": "\ud83e\uddd8\u200d\u2642\ufe0f",
+    "target": 10,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmaf8cb20jtf",
+    "name": "Ziraat",
+    "category": "good",
+    "type": "minute",
+    "price": 2,
+    "originalPrice": 2,
+    "icon": "\ud83c\udf31",
+    "target": 60,
+    "targetPeriod": "week"
+  },
+  {
+    "id": "mxmag5xmicdg6",
+    "name": "Di\u015f F\u0131r\u00e7alama",
+    "category": "good",
+    "type": "count",
+    "price": 10,
+    "originalPrice": 10,
+    "icon": "\ud83e\udea5",
+    "target": 3,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmah0dblpw6o",
+    "name": "\u0130\u015f G\u00f6r\u00fc\u015fmesi",
+    "category": "good",
+    "type": "count",
+    "price": 30,
+    "originalPrice": 30,
+    "icon": "\ud83d\udc54",
+    "target": null,
+    "targetPeriod": "week"
+  },
+  {
+    "id": "mxmaib7zmn9hu",
+    "name": "Barfiks",
+    "category": "good",
+    "type": "count",
+    "price": 1,
+    "originalPrice": 1,
+    "icon": "\ud83c\udfcb\ufe0f",
+    "target": 15,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmaiw7wugkr9",
+    "name": "\u015e\u0131nav",
+    "category": "good",
+    "type": "count",
+    "price": 1,
+    "originalPrice": 1,
+    "icon": "\ud83d\udcaa",
+    "target": 25,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmak3hxg9mxf",
+    "name": "\u0130badet",
+    "category": "good",
+    "type": "count",
+    "price": 20,
+    "originalPrice": 20,
+    "icon": "\ud83d\uded0",
+    "target": 6,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmal43rpoy8h",
+    "name": "Di\u015f Bak\u0131m\u0131",
+    "category": "good",
+    "type": "once",
+    "price": 20,
+    "originalPrice": 20,
+    "icon": "\ud83e\uddb7",
+    "target": 3,
+    "targetPeriod": "week"
+  },
+  {
+    "id": "mxman6kr8wcht",
+    "name": "G\u00fcnl\u00fck Tutma",
+    "category": "good",
+    "type": "once",
+    "price": 30,
+    "originalPrice": 30,
+    "icon": "\ud83d\udcdd",
+    "target": 1,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmaoi6x59xnx",
+    "name": "RISE",
+    "category": "good",
+    "type": "once",
+    "price": 50,
+    "originalPrice": 50,
+    "icon": "\ud83d\udcc8",
+    "target": 1,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmaprst2bwsf",
+    "name": "Yatak Toplama",
+    "category": "good",
+    "type": "once",
+    "price": 10,
+    "originalPrice": 10,
+    "icon": "\ud83d\udecf\ufe0f",
+    "target": 1,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmaqkx8ikhf9",
+    "name": "Pijama",
+    "category": "good",
+    "type": "once",
+    "price": 10,
+    "originalPrice": 10,
+    "icon": "\ud83d\udca4",
+    "target": 1,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "mxmbbaks1el2l",
+    "name": "Euro",
+    "category": "good",
+    "type": "count",
+    "price": 1,
+    "originalPrice": 1,
+    "icon": "\ud83d\udcb6",
+    "target": null,
+    "targetPeriod": "week"
+  },
+  {
+    "id": "mxmialwwknfsb",
+    "name": "\u0130yi Uyku",
+    "category": "good",
+    "type": "count",
+    "price": 1,
+    "originalPrice": 1,
+    "icon": "\ud83d\ude0e",
+    "target": null,
+    "targetPeriod": "week"
+  },
+  {
+    "id": "mxq6z360u21eq",
+    "name": "Yard\u0131m",
+    "category": "good",
+    "type": "minute",
+    "price": 0.75,
+    "originalPrice": 0.75,
+    "icon": "\ud83c\udd98",
+    "target": null,
+    "targetPeriod": "week"
+  },
+  {
+    "id": "smoke",
+    "name": "Sigara",
+    "category": "bad",
+    "type": "count",
+    "price": 0,
+    "originalPrice": 0,
+    "icon": "\ud83d\udeac",
+    "target": null,
+    "targetPeriod": "day"
+  },
+  {
+    "id": "game",
+    "name": "Oyun oynamak",
+    "category": "store",
+    "type": "minute",
+    "price": 5,
+    "originalPrice": 5,
+    "icon": "\ud83c\udfae",
+    "target": null,
+    "targetPeriod": "week"
+  }
+];

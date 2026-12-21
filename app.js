@@ -1,51 +1,5 @@
 const APP_VERSION = VERSION;
 const DB_KEY = 'denge-economy-v1';
-const starterActivities = [
-  {
-    id: 'book',
-    name: 'Kitap okumak',
-    category: 'good',
-    type: 'minute',
-    price: 2,
-    originalPrice: 2,
-    target: 150,
-    targetPeriod: 'week',
-    icon: '📚',
-  },
-  {
-    id: 'smoke',
-    name: 'Sigara içmek',
-    category: 'bad',
-    type: 'count',
-    price: 10,
-    originalPrice: 10,
-    target: 10,
-    targetPeriod: 'week',
-    icon: '🚬',
-  },
-  {
-    id: 'journal',
-    name: 'Günlük tutmak',
-    category: 'good',
-    type: 'once',
-    price: 25,
-    originalPrice: 25,
-    target: 5,
-    targetPeriod: 'week',
-    icon: '✍️',
-  },
-  {
-    id: 'game',
-    name: 'Oyun oynamak',
-    category: 'store',
-    type: 'minute',
-    price: 5,
-    originalPrice: 5,
-    target: null,
-    targetPeriod: 'week',
-    icon: '🎮',
-  },
-];
 const categoryNames = { good: 'İyi alışkanlıklar', bad: 'Kötü alışkanlıklar', store: 'Mağaza' };
 const typeNames = { minute: 'Dakikalık', count: 'Adetli', once: 'Tek seferlik' };
 const money = (n) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(Number(n) || 0);
@@ -108,6 +62,7 @@ function categoryIcon(a) {
   return esc(a.icon || { good: '✦', bad: '⌁', store: '◉' }[a.category]);
 }
 function activityRate(a) {
+  if (isSmoking(a)) return 'Günlük adet takibi · 0 coin';
   const unit = a.type === 'minute' ? 'dk' : a.type === 'count' ? 'adet' : 'işlem';
   return `${money(a.price)} coin / ${unit}`;
 }
@@ -138,6 +93,9 @@ function render() {
   document.getElementById('priceMode').value = state.priceMode || 'auto';
 }
 function renderHome() {
+  const smoking = state.activities.find(isSmoking);
+  const count = smoking ? (daysIndex.get(dayKey(Date.now())) || []).filter(l => l.activityId === smoking.id).reduce((n,l) => n + l.quantity, 0) : 0;
+  document.getElementById("smokeCount").textContent = money(count) + " adet · bugün";
   const balance = balanceNow(),
     week = state.logs.filter((l) => l.timestamp >= weekStart()).reduce((s, l) => s + signedValue(l), 0);
   document.getElementById('balance').textContent = money(balance);
@@ -247,7 +205,7 @@ function updateRecordTotal() {
 }
 function commit(quantity) {
   const a = selectedActivity;
-  if (!a || blocked) return;
+  if (!a || a.archived || blocked) return;
   const error = allowed(a, quantity);
   if (error) {
     toast(error);
@@ -272,7 +230,8 @@ function commit(quantity) {
   selectedActivity = null;
   render();
   toast(
-    `${a.name} kaydedildi · ${a.category === 'good' ? '+' : '−'}${money(amount)} coin · Yeni bakiye ${formatSigned(resultingBalance)}`,
+    isSmoking(a) ? `Sigara · ${money(quantity)} adet kaydedildi.` :
+      `${a.name} kaydedildi · ${a.category === 'good' ? '+' : '−'}${money(amount)} coin · Yeni bakiye ${formatSigned(resultingBalance)}`,
     state.logs.at(-1).id,
   );
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -329,7 +288,6 @@ document.addEventListener('click', (e) => {
     showActivityLogs(logDetail.dataset.logDetail);
     return;
   }
-  if (e.target.id === 'addActivityBtn') newActivity();
 });
 document.getElementById('activityFilters').addEventListener('click', (e) => {
   const b = e.target.closest('[data-filter]');
@@ -398,31 +356,7 @@ document.getElementById('exportData').addEventListener('click', () => {
   save();
   render();
 });
-document.getElementById('exportActivityData').addEventListener('click', downloadActivityBackup);
-document.getElementById('importActivityData').addEventListener('change', async (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  try {
-    pendingActivityBackup = validateActivityBackup(JSON.parse(await file.text()));
-    const when = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(pendingActivityBackup.createdAt),
-      ),
-      existingIds = new Set(state.activities.map((activity) => activity.id)),
-      updates = pendingActivityBackup.activities.filter((activity) =>
-        existingIds.has(activity.id),
-      ).length;
-    document.getElementById('activityBackupSummary').innerHTML =
-      `<p><b>Yedek tarihi:</b> ${esc(when)}</p><p><b>İçindeki aktivite:</b> ${pendingActivityBackup.activities.length}</p><p><b>Var olanla aynı kimlikte:</b> ${updates} · bunların ayarları yedektekiyle güncellenecek.</p><p>Dosyada hareket veya bakiye bulunmuyor. Mevcut kayıtların korunacak.</p>`;
-    document.getElementById('activityBackupDialog').showModal();
-  } catch (error) {
-    pendingActivityBackup = null;
-    toast(
-      'Aktivite yedeği açılamadı. Dosya geçersiz veya desteklenmeyen biçimde; mevcut veriler değişmedi.',
-    );
-    console.error(error);
-  }
-  event.target.value = '';
-});
+
 document.getElementById('importData').addEventListener('change', async (e) => {
   const f = e.target.files?.[0];
   if (!f) return;
@@ -577,6 +511,7 @@ document.getElementById('applyActivityBackup').addEventListener('click', () => {
 document.getElementById('mergeBackup').addEventListener('click', () => {
   if (!pendingBackup) return;
   mergeBackup(pendingBackup);
+  applyCatalog(state);
   save();
   pendingBackup = null;
   document.getElementById('backupDialog').close();
@@ -587,6 +522,7 @@ document.getElementById('replaceBackup').addEventListener('click', () => {
   if (!pendingBackup) return;
   downloadBackup(state, '-guvenlik');
   state = pendingBackup;
+  applyCatalog(state);
   pendingBackup = null;
   save();
   document.getElementById('backupDialog').close();
@@ -633,6 +569,11 @@ async function updateStorageProtection() {
 async function bootstrap() {
   try {
     await recover();
+    if (applyCatalog(state)) save();
+    document.getElementById('addSmokePack').onclick = () => {
+      selectedActivity = state.activities.find((a) => isSmoking(a) && !a.archived);
+      commit(20);
+    };
     document.body.classList.remove('app-loading');
     updateStorageProtection();
     refreshDay();

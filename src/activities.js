@@ -9,7 +9,7 @@ function setActivityIdentityLocked(locked) {
 }
 function editActivity(id) {
   const a = state.activities.find((x) => x.id === id);
-  if (!a) return;
+  if (!a || isSmoking(a)) return;
   document.getElementById('activityForm').reset();
   document.getElementById('editId').value = id;
   document.getElementById('activityDialogTitle').textContent =
@@ -26,23 +26,8 @@ function editActivity(id) {
   document.getElementById('activityTargetDetails').open = a.target !== null && a.target !== undefined;
   document.getElementById('targetPeriod').value = a.targetPeriod || 'week';
   fillRules(a);
-  setActivityIdentityLocked(state.logs.some((l) => l.activityId === id));
-  updatePriceUnit();
-  document.getElementById('activityDialog').showModal();
-}
-function newActivity(category = 'good') {
-  document.getElementById('activityForm').reset();
-  document.getElementById('editId').value = '';
-  document.getElementById('activityIcon').value = '';
-  document.getElementById('activityFavorite').checked = false;
-  document.getElementById('activityFavorite').disabled = category === 'store';
-  document.getElementById('activityCategory').value = category;
-  document.getElementById('activityTargetDetails').open = false;
-  document.getElementById('activityDialogTitle').textContent =
-    category === 'store' ? 'Yeni mağaza ürünü' : 'Yeni aktivite';
-  document.getElementById('priceLabel').textContent = 'Başlangıç fiyatı';
-  fillRules({});
-  setActivityIdentityLocked(false);
+  setActivityIdentityLocked(true);
+  document.getElementById('activityName').readOnly = true;
   updatePriceUnit();
   document.getElementById('activityDialog').showModal();
 }
@@ -62,10 +47,9 @@ function saveActivity(e) {
     targetRaw = document.getElementById('activityTarget').value.trim(),
     target = targetRaw === '' ? null : Number(targetRaw.replace(',', '.')),
     targetPeriod = document.getElementById('targetPeriod').value;
-  let a = id ? state.activities.find((x) => x.id === id) : null;
-  const hasLogs = !!(a && state.logs.some((l) => l.activityId === id)),
-    category = hasLogs ? a.category : document.getElementById('activityCategory').value,
-    type = hasLogs ? a.type : document.getElementById('activityType').value;
+  const a = id ? state.activities.find((x) => x.id === id) : null;
+  if (!a || isSmoking(a)) return;
+  const category = a.category, type = a.type;
   if (!name || !Number.isFinite(price) || price <= 0 || price > 1e8) {
     toast('İsim ve fiyat bilgilerini kontrol et.');
     return;
@@ -129,31 +113,12 @@ function saveActivity(e) {
       favorite: category !== 'store' && !!document.getElementById('activityFavorite').checked,
       updatedAt: Date.now(),
     });
-  } else {
-    a = {
-      id: uid(),
-      name,
-      category,
-      type,
-      price,
-      originalPrice: price,
-      target,
-      targetPeriod,
-      icon:
-        document.getElementById('activityIcon').value.trim() ||
-        { good: '🌱', bad: '⚠️', store: '🛍️' }[category],
-      favorite: category !== 'store' && !!document.getElementById('activityFavorite').checked,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      priceHistory: [{ date: Date.now(), price, reason: 'Başlangıç fiyatı' }],
-    };
-    state.activities.push(a);
   }
-  readRules(a || state.activities.at(-1));
+  readRules(a);
   save();
   document.getElementById('activityDialog').close();
   render();
-  toast(id ? 'Aktivite güncellendi.' : 'Aktivite oluşturuldu.');
+  toast('Aktivite güncellendi.');
 }
 function removeActivity(id) {
   const a = state.activities.find((x) => x.id === id);

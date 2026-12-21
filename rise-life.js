@@ -164,7 +164,7 @@
     const todos = activeActivities().filter(daily);
     $('todoSummary').textContent = todos.length
       ? `${todos.filter(doneToday).length}/${todos.length} tamamlandı bugün`
-      : 'Tek seferlik iyi alışkanlık ekleyince burada görünür.';
+      : 'Tek seferlik alışkanlık bulunmuyor.';
     renderRecent();
     const today = daysIndex.get(todayKey()) || [];
     $('balanceTrend').textContent = 'Bugün ' + formatSigned(sumCoins(today, signedValue));
@@ -176,7 +176,7 @@
       items = state.activities.filter(
         (activity) =>
           (archived
-            ? !!activity.archived
+            ? !!activity.archived && (activity.category !== 'bad' || isSmoking(activity))
             : activity.category !== 'store' &&
               !activity.archived &&
               (currentFilter === 'all' || activity.category === currentFilter)) &&
@@ -185,7 +185,7 @@
     const sorted = sortedByUsage(items);
     $('activityGroups').innerHTML = sorted.length
       ? `<section><div class="group-title">${archived ? 'ARŞİVLENENLER' : 'ALIŞKANLIKLAR'} · ${sorted.length}</div>${sorted.map((activity) => `<div class="activity-item"><span class="activity-icon ${activity.category}">${activityIcon(activity)}</span><div class="activity-detail"><b>${esc(activity.name)}</b><small>${categoryNames[activity.category]} · ${typeNames[activity.type]}${activity.target != null ? ' · hedef ' + money(activity.target) : ''}</small>${archived ? '' : streakBadge(activity)}</div><div class="activity-rate"><b>${money(activity.price)}</b><small>${activityRate(activity)}</small></div>${archived ? '' : `<button class="favorite-star" data-favorite="${esc(activity.id)}" aria-label="${activity.favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}">${activity.favorite ? '★' : '☆'}</button>`}<details class="options"><summary aria-label="İşlemler">•••</summary><button class="mini-icon" data-edit="${esc(activity.id)}" aria-label="Düzenle">Düzenle</button>${archived ? `<button class="secondary-btn small" data-restore="${esc(activity.id)}">Geri yükle</button><button class="danger-btn small" data-delete-archived="${esc(activity.id)}">Sil</button>` : `<button class="mini-icon remove-icon" data-remove="${esc(activity.id)}" aria-label="Arşivle">Arşivle</button>`}</details>${archived ? '' : `<button class="primary-btn small" data-record="${esc(activity.id)}">Kaydet</button>`}</div>`).join('')}</section>`
-      : '<div class="empty-hint">Eşleşen aktivite yok. Aramayı değiştir veya yeni aktivite ekle.</div>';
+      : '<div class="empty-hint">Eşleşen aktivite yok.</div>';
   }
   function renderStore() {
     const query = $('storeSearch').value.trim().toLocaleLowerCase('tr-TR'),
@@ -199,7 +199,7 @@
       );
     $('storeItems').innerHTML = products.length
       ? `<div class="store-list">${products.map((activity) => `<article class="store-card"><span class="activity-icon store">${activityIcon(activity)}</span><div class="store-copy"><b>${esc(activity.name)}</b><small>${activityRate(activity)} · ${esc(equivalent(activity))}</small></div><div class="store-actions"><button class="primary-btn small" data-record="${esc(activity.id)}">Harca</button><button class="mini-icon" data-edit="${esc(activity.id)}" aria-label="Düzenle">✎</button><button class="mini-icon" data-remove="${activity.id}" aria-label="Ürünü arşivle">×</button></div></article>`).join('')}</div>`
-      : '<div class="empty-hint">Mağazada ürün yok. ＋ Ürün düğmesiyle ekleyebilirsin.</div>';
+      : '<div class="empty-hint">Mağazada ürün yok.</div>';
   }
   function renderTodo() {
     renderDayReview();
@@ -220,7 +220,7 @@
             return `<article class="todo-item ${done ? 'done' : ''}"><span class="activity-icon good">${activityIcon(activity)}</span><div class="todo-copy"><b>${esc(activity.name)}</b><small>${done ? 'Bugün tamamlandı' : `${money(activity.price)} coin kazanırsın`}</small>${streakBadge(activity)}</div><button class="todo-check" data-${done ? 'todo-undo' : 'todo-done'}="${esc(activity.id)}" ${done ? `data-todo-log-index="${completion.index}"` : ''} aria-label="${done ? 'Bugünkü tamamlandı kaydını kaldır' : 'Yapıldı olarak işaretle'}">${done ? '✓' : '○'}</button></article>`;
           })
           .join('')
-      : '<div class="empty-hint">Tek seferlik iyi alışkanlık ekleyince burada görünür.</div>';
+      : '<div class="empty-hint">Tek seferlik alışkanlık bulunmuyor.</div>';
   }
   function renderAccounting() {
     const earned = state.logs
@@ -554,10 +554,7 @@
       deleteLog(Number(remove.dataset.logDelete));
       return;
     }
-    if (event.target.closest('#addStoreBtn')) {
-      newActivity('store');
-      return;
-    }
+
   });
   $('activitySearch').addEventListener('input', renderActivities);
   $('storeSearch').addEventListener('input', renderStore);

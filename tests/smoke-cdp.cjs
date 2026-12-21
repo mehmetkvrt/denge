@@ -84,8 +84,13 @@ async function main() {
       await evaluate("document.querySelector('[data-tab="+tab+"]').click()");
       await until("document.querySelector('.page.active')?.dataset.page === '"+tab+"'");
     }
-    await evaluate("document.querySelector('[data-tab=todo]').click(); document.querySelector('#todoList [data-todo-done]').click()");
-    await until("balanceNow() === 25");
+    await evaluate("document.querySelector('[data-tab=home]').click(); document.getElementById('addSmokePack').click(); document.getElementById('addSmokePack').click()");
+    await until("document.getElementById('smokeCount').textContent.includes('40 adet')");
+    assert.equal(await evaluate("balanceNow()"),0);
+    await evaluate("document.querySelector('[data-tab=todo]').click()");
+    const reward = await evaluate("state.activities.find(a=>a.id===document.querySelector('#todoList [data-todo-done]').dataset.todoDone).price");
+    await evaluate("document.querySelector('#todoList [data-todo-done]').click()");
+    await until("balanceNow() === " + reward);
     await evaluate("document.getElementById('autoSleep').checked=true; document.getElementById('autoSleep').dispatchEvent(new Event('change'))");
     const end = Date.now()-3600000, start=end-7*3600000;
     const sample = (a,b)=>({format:'rise-life-sleep-v1',samples:[{
@@ -100,7 +105,7 @@ async function main() {
     await wait(800);
     await send('Page.reload');
     await until("typeof ready !== 'undefined' && ready && Object.values(state.sleepNights || {})[0]?.minutes === 420");
-    assert.equal(await evaluate("balanceNow()"),25);
+    assert.equal(await evaluate("balanceNow()"),reward);
     await evaluate("document.querySelector('[data-tab=stats]').click()");
     await until("document.getElementById('sleepWeekSummary').textContent.includes('7 sa 0 dk')");
     assert.equal(await evaluate("document.getElementById('sleepWeekRows').children.length"),1);
@@ -118,7 +123,7 @@ async function main() {
       tx.oncomplete=()=>resolve(true); tx.onabort=()=>reject(tx.error);
     })`);
     await send('Page.reload');
-    await until("typeof ready !== 'undefined' && ready && !blocked && balanceNow() === 25");
+    await until("typeof ready !== 'undefined' && ready && !blocked && balanceNow() === " + reward);
     assert.equal(await evaluate("Object.values(state.sleepNights)[0].minutes"),420);
     assert.deepEqual(errors,[]);
     console.log('Yerel tarayıcı, kayıtlar, uyku aktarımı ve bozuk kopyadan kurtarma geçti.');

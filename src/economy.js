@@ -117,7 +117,7 @@ function economySnapshot() {
     expenses = sumCoins(recent.filter(isExpense), (l) => l.amount),
     balance = available(),
     prices = state.activities
-      .filter((a) => !a.archived)
+      .filter((a) => !a.archived && !isSmoking(a))
       .map((a) => {
         const base = Number(a.originalPrice) || Number(a.priceHistory?.[0]?.price) || a.price;
         return base > 0 ? a.price / base : 1;
@@ -174,7 +174,7 @@ function reviewPrices(manual = false) {
     macroDelta = economy.pressure === 'surplus' ? 0.015 : economy.pressure === 'scarcity' ? -0.015 : 0,
     changed = [];
   for (const a of state.activities) {
-    if (a.archived) continue;
+    if (a.archived || isSmoking(a)) continue;
     const lastReview = state.activityReviews[a.id] || a.createdAt || now - windowMs;
     // A button press cannot bypass the weekly limit and repeatedly move prices.
     if (now - lastReview < week) continue;
