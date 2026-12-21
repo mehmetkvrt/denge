@@ -93,6 +93,7 @@ function render() {
   document.getElementById('priceMode').value = state.priceMode || 'auto';
 }
 function renderHome() {
+  document.getElementById('homeSleepSummary').textContent = homeSleepSummary(state.sleepNights);
   const smoking = state.activities.find(isSmoking);
   const count = smoking ? (daysIndex.get(dayKey(Date.now())) || []).filter(l => l.activityId === smoking.id).reduce((n,l) => n + l.quantity, 0) : 0;
   document.getElementById("smokeCount").textContent = money(count) + " adet · bugün";

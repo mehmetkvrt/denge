@@ -93,6 +93,20 @@ function normalize(data) {
       night.updatedAt = stamp(night.updatedAt ?? night.end);
       if (night.end <= night.start || night.end-night.start > 86400000 ||
           night.minutes > Math.ceil((night.end-night.start)/60000)) throw Error('Uyku aralığı');
+      if (night.intervals != null) {
+        if (!Array.isArray(night.intervals) || !night.intervals.length || night.intervals.length > 1000)
+          throw Error('Uyku aralıkları');
+        let last = -1, duration = 0;
+        for (const pair of night.intervals) {
+          if (!Array.isArray(pair) || pair.length !== 2) throw Error('Uyku aralığı');
+          const [a,b] = pair.map(stamp);
+          if (a <= last || b <= a || a < night.start || b > night.end) throw Error('Uyku aralığı');
+          duration += b-a;
+          last = b;
+        }
+        if (night.intervals[0][0] !== night.start || last !== night.end ||
+            Math.round(duration/60000) !== night.minutes) throw Error('Uyku toplamı');
+      }
     }
   }
   for (const key of ['createdAt', 'savedAt', 'revision'])

@@ -28,5 +28,7 @@ iPhone ve bilgisayar kendiliğinden eşitlenmez. Tam yedek birleştirmede aynı 
 - Sürüm ve çevrimdışı önbellek anahtarı `version.js` içindedir. Yeni dosyaları `sw.js` listesine ekle.
 - Metin eşleştirmeleri `metinler.js` içinde. Yeni metin için sol tarafa özgün ifadeyi, sağ tarafa karşılığını ekle.
 - Hesaplama açıklamaları [analiz raporunda](ANALIZ_RAPORU.md).
-- Birim testleri için `node --test tests/economy.test.cjs` çalıştır.
+- Birim testleri için `node --test tests/*.test.cjs` çalıştır.
+- Node 22+ ve Chrome veya Edge ile `node tests/smoke-cdp.cjs` yerel tarayıcı testi çalışır. Gerekirse `CHROME_PATH` ile tarayıcı yolunu belirt. Test geçici profil kullanır ve canlı siteye bağlanmaz.
+- Uyku analizi son yedi takvim günündeki kayıtlı gecelerin ortalamasını gösterir. Eksik günler sıfır olarak sayılmaz. Aktarımda saat dilimli ISO 8601 tarihleri gerekir.
 - Tarayıcı testi için Playwright modülü ve Chrome bulunan ortamda `node tests/browser.cjs` çalıştır. Edge için PowerShell'de önce `$env:BROWSER='msedge'` ayarla. Test geçici tarayıcı profili kullanır.

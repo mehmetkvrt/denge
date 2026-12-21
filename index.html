@@ -57,6 +57,11 @@
             </div>
             <div class="balance-glow"></div>
           </article>
+          <article class="panel" id="homeSleepPanel">
+            <h2>Bugünkü uyku</h2>
+            <p id="homeSleepSummary" class="muted-copy" role="status">Henüz uyku kaydı yok.</p>
+            <button class="text-btn" data-goto="settings">Uyku aktarımı ↗</button>
+          </article>
           <article class="panel" id="smokePanel"><h2>Günlük sigara</h2><p id="smokeCount" aria-live="polite">0 adet</p><button class="primary-btn" id="addSmokePack" type="button">＋ Paket ekle · 20 adet</button></article>
           <article class="level-card">
             <div class="level-top">
@@ -657,7 +662,7 @@
     <dialog id="sleepDialog" class="modal" aria-label="Uyku kaydını doğrula" aria-describedby="sleepPreview">
       <h2>Uyku kaydını doğrula</h2>
       <p id="sleepPreview"></p>
-      <p>Bu güne ait mevcut uyku özeti güncellenir. Coin eklenmez.</p>
+      <p>Tekrarlanan aralıklar yeniden sayılmaz. Coin eklenmez.</p>
       <button id="saveSleep" class="primary-btn">Kaydet</button>
       <button id="cancelSleep" class="secondary-btn">Vazgeç</button>
     </dialog>

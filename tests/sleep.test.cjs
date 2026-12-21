@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const ctx = vm.createContext({location:{hash:''},window:{addEventListener(){}},document:{getElementById:()=>({addEventListener(){}})}});
+ctx.dayKey = d => new Date(d).toISOString().slice(0,10);
 vm.runInContext(fs.readFileSync('src/sleep.js','utf8'),ctx);
 const parse = data => vm.runInContext('parseSleepImport('+JSON.stringify(JSON.stringify(data))+')',ctx);
 test('Uyku aralıkları çakışınca iki kez sayılmaz',()=>{
@@ -73,4 +74,42 @@ test('Haftalık özet yalnız son yedi günün kayıtlı gecelerini kullanır',(
   const result = vm.runInContext('sleepWeek(nights, now)',ctx);
   assert.equal(result.rows.length,2);
   assert.equal(result.average,450);
+});
+
+test('Ana sayfa bugünkü uykuyu ve eski kaydın tarihini ayırır',()=>{
+  ctx.dayKey = d => new Date(d).toLocaleDateString('en-CA');
+  ctx.now = new Date(2026, 11, 21, 12).getTime();
+  ctx.nights = {old:{end:ctx.now-86400000,minutes:420},today:{end:ctx.now-3600000,minutes:479}};
+  assert.match(vm.runInContext('homeSleepSummary(nights, now)',ctx), /Bugün · 7 sa 59 dk/);
+  delete ctx.nights.today;
+  assert.match(vm.runInContext('homeSleepSummary(nights, now)',ctx), /Son kayıt/);
+  assert.match(vm.runInContext('homeSleepSummary({}, now)',ctx), /Henüz uyku kaydı yok/);
+});
+
+test('İki gece ayrı günlere ayrılır, gece yarısını aşan uyku uyanış gününe yazılır',()=>{
+  ctx.dayKey = d => new Date(d).toISOString().slice(0,10);
+  const raw = JSON.stringify({format:'rise-life-sleep-v1',samples:[
+    {start:'2025-12-20T23:00:00Z',end:'2025-12-21T03:00:00Z'},
+    {start:'2025-12-20T07:00:00Z',end:'2025-12-20T09:00:00Z'},
+    {start:'2025-12-21T03:30:00Z',end:'2025-12-21T06:00:00Z'},
+    {start:'2025-12-21T03:30:00Z',end:'2025-12-21T06:00:00Z'}
+  ]});
+  ctx.raw = raw;
+  const nights = vm.runInContext('parseSleepBatch(raw)',ctx);
+  assert.deepEqual(Array.from(nights,n=>n.minutes),[390,120]);
+  ctx.nights = nights;
+  ctx.existing = {'2025-12-21':nights[0]};
+  const plan = vm.runInContext('planSleepBatch(nights, existing)',ctx);
+  assert.deepEqual(Array.from(plan,p=>p.status),['same','new']);
+});
+
+test('Yeni aralıklar birleşir ve eski özet eksik verilerle ezilmez',()=>{
+  ctx.dayKey = () => '2025-12-21';
+  ctx.nights = [{start:1000,end:61000,minutes:1,intervals:[[1000,61000]]}];
+  ctx.existing = {'2025-12-21':{start:1000,end:121000,minutes:2,intervals:[[1000,121000]]}};
+  assert.equal(vm.runInContext('planSleepBatch(nights, existing)[0].status',ctx),'same');
+  ctx.existing = {'2025-12-21':{start:0,end:121000,minutes:2}};
+  assert.equal(vm.runInContext('planSleepBatch(nights, existing)[0].status',ctx),'protected');
+  ctx.existing = {'2025-12-21':{start:61000,end:121000,minutes:1,intervals:[[61000,121000]]}};
+  assert.equal(vm.runInContext('planSleepBatch(nights, existing)[0].night.minutes',ctx),2);
 });
