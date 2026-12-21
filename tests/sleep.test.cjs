@@ -15,6 +15,20 @@ test('Uyku aralıkları çakışınca iki kez sayılmaz',()=>{
 test('Geçersiz tarih reddedilir',()=>{
   assert.throws(()=>parse({format:'rise-life-sleep-v1',samples:[{start:'x',end:'y'}]}));
 });
+test('Pano önceki uyanış gününü reddeder, gece yarısını aşan bugünkü uykuyu kabul eder',()=>{
+  ctx.dayKey = d => {
+    const date = new Date(d);
+    return [date.getFullYear(), date.getMonth()+1, date.getDate()].join('-');
+  };
+  const now = new Date(2026, 11, 21, 9).getTime();
+  const yesterday = {start:new Date(2026,11,20,0).getTime(),end:new Date(2026,11,20,8).getTime()};
+  const today = {start:new Date(2026,11,20,23).getTime(),end:new Date(2026,11,21,7).getTime()};
+  ctx.now = now;
+  ctx.night = yesterday;
+  assert.throws(()=>vm.runInContext('checkClipboardSleepDay(night, now)',ctx), /Panodaki uyku/);
+  ctx.night = today;
+  assert.doesNotThrow(()=>vm.runInContext('checkClipboardSleepDay(night, now)',ctx));
+});
 
 test('Pano önizlemesi geçersiz ve büyük metni reddeder',()=>{
   ctx.ready=true;

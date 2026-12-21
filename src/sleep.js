@@ -25,11 +25,23 @@ function sleepDuration(minutes) {
 }
 function sleepPreviewText(night) {
   const previous = state.sleepNights?.[dayKey(night.end)];
-  const description = new Date(night.start).toLocaleString('tr-TR') + ' – ' +
+  const description = 'Kaydedilecek gün · ' + new Date(night.end).toLocaleDateString('tr-TR') + '\n' +
+    new Date(night.start).toLocaleString('tr-TR') + ' – ' +
     new Date(night.end).toLocaleString('tr-TR') + ' · ' + sleepDuration(night.minutes);
   return previous
     ? description + '\nBu günün mevcut kaydı ' + sleepDuration(previous.minutes) + '. Onaylarsan güncellenecek.'
     : description;
+}
+// Clipboard imports are intended for the current wake-up day. File imports can
+// still be used deliberately for historical nights.
+function isTodaySleep(night, now = Date.now()) {
+  return dayKey(night.end) === dayKey(now);
+}
+function checkClipboardSleepDay(night, now = Date.now()) {
+  if (!isTodaySleep(night, now)) {
+    const date = new Date(night.end).toLocaleDateString('tr-TR');
+    throw Error('Panodaki uyku ' + date + ' gününe ait. Kestirmeyi yeniden çalıştır ve son uyku bitiş tarihini kontrol et.');
+  }
 }
 function renderSleepWeek() {
   const summary = document.getElementById('sleepWeekSummary');
@@ -146,7 +158,9 @@ function previewSleepPaste(raw) {
   if (blocked || !ready) return;
   pendingSleep = null;
   if (typeof raw !== 'string' || raw.length > 1000000) throw Error('Geçersiz metin');
-  pendingSleep = parseSleepImport(raw);
+  const night = parseSleepImport(raw);
+  checkClipboardSleepDay(night);
+  pendingSleep = night;
   document.getElementById('sleepPreview').textContent = sleepPreviewText(pendingSleep);
   document.getElementById('sleepDialog').showModal();
 }
@@ -158,9 +172,10 @@ document.getElementById('pasteSleep').onclick = async () => {
     previewSleepPaste(await navigator.clipboard.readText());
     fallback.hidden = true;
     document.getElementById('sleepPasteText').value = '';
-  } catch {
+  } catch (error) {
     fallback.hidden = false;
-    toast('Pano okunamadı veya uyku verisi geçersiz. Metni aşağıya yapıştırabilirsin.');
+    document.getElementById('sleepPasteStatus').textContent = error.message?.startsWith('Panodaki uyku ')
+      ? error.message : 'Pano okunamadı veya uyku verisi geçersiz. Metni aşağıya yapıştırabilirsin.';
   }
 };
 document.getElementById('confirmSleepPaste').onclick = () => {
@@ -168,8 +183,9 @@ document.getElementById('confirmSleepPaste').onclick = () => {
     previewSleepPaste(document.getElementById('sleepPasteText').value);
     document.getElementById('sleepPasteText').value = '';
     document.getElementById('sleepPasteFallback').hidden = true;
-  } catch {
-    toast('Uyku metni geçersiz. Kestirmenin JSON çıktısını kontrol et.');
+  } catch (error) {
+    document.getElementById('sleepPasteStatus').textContent = error.message?.startsWith('Panodaki uyku ')
+      ? error.message : 'Uyku metni geçersiz. Kestirmenin JSON çıktısını kontrol et.';
   }
 };
 document.getElementById('saveSleep').onclick = () => {
