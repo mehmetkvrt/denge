@@ -6,7 +6,6 @@ function isSmoking(a) {
 }
 function applyCatalog(data) {
   let changed = false;
-  const catalogGoodIds = new Set();
   for (const entry of starterActivities.filter((a) => a.category === 'good' || isSmoking(a))) {
     const name = entry.name.trim().toLocaleLowerCase('tr-TR');
     const aliases = entry.name === 'Günlük Tutma' ? ['günlük tutmak'] : [];
@@ -16,7 +15,6 @@ function applyCatalog(data) {
         (isSmoking(entry) && isSmoking(a)))));
     if (!existing) {
       data.activities.push({ ...structuredClone(entry), createdAt: Date.now() });
-      if (entry.category === 'good') catalogGoodIds.add(entry.id);
       changed = true;
     } else if (isSmoking(entry) && (existing.price !== 0 || existing.archived)) {
       Object.assign(existing, { price: 0, archived: false, type: 'count', target: null,
@@ -24,7 +22,6 @@ function applyCatalog(data) {
       changed = true;
     }
     if (existing && entry.category === 'good') {
-      catalogGoodIds.add(existing.id);
       if (existing.catalogArchived) {
         existing.archived = false;
         delete existing.catalogArchived;
@@ -34,11 +31,16 @@ function applyCatalog(data) {
     }
   }
   for (const a of data.activities) {
-    if (((a.category === 'bad' && !isSmoking(a)) ||
-        (a.category === 'good' && !catalogGoodIds.has(a.id))) && !a.archived) {
+    // Restore only good habits archived automatically by the old catalog migration.
+    if (a.category === 'good' && a.catalogArchived) {
+      a.archived = false;
+      a.archivedAt = null;
+      delete a.catalogArchived;
+      a.updatedAt = Date.now();
+      changed = true;
+    } else if (a.category === 'bad' && !isSmoking(a) && !a.archived) {
       a.archived = true;
       a.archivedAt = a.updatedAt = Date.now();
-      if (a.category === 'good') a.catalogArchived = true;
       changed = true;
     }
   }

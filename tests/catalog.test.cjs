@@ -35,3 +35,19 @@ test('Eski kötü alışkanlıklar arşivlenir ve geçmiş tutarlar korunur', ()
   assert.equal(run('state.logs.filter(l=>l.activityId===smoke.id).reduce((n,l)=>n+l.quantity,0)'),22);
   assert.equal(run('validateBackup(structuredClone(state)).activities.find(isSmoking).price'),0);
 });
+
+test('custom good habits survive catalog migration', () => {
+  const run = setup();
+  run(`state.activities = [
+    {id:'active',name:'Custom active',category:'good',type:'once',price:7},
+    {id:'auto',name:'Custom auto',category:'good',type:'once',price:8,archived:true,catalogArchived:true},
+    {id:'manual',name:'Custom manual',category:'good',type:'once',price:9,archived:true}
+  ]; state.logs = [{id:'log',activityId:'auto',category:'good',type:'once',quantity:1,amount:8,timestamp:Date.now()}]; reindex();`);
+  assert.equal(run('applyCatalog(state)'),true);
+  assert.equal(run("!!state.activities.find(a=>a.id==='active').archived"),false);
+  assert.equal(run("!!state.activities.find(a=>a.id==='auto').archived"),false);
+  assert.equal(run("!!state.activities.find(a=>a.id==='auto').catalogArchived"),false);
+  assert.equal(run("!!state.activities.find(a=>a.id==='manual').archived"),true);
+  assert.equal(run("state.logs.find(l=>l.id==='log').amount"),8);
+  assert.equal(run('applyCatalog(state)'),false);
+});
