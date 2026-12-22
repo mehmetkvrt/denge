@@ -15,6 +15,7 @@
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="premium.css" />
 
     <title>RISE LIFE — Kişisel ekonomi</title>
   </head>
@@ -213,6 +214,15 @@
             <p id="sleepWeekSummary" class="muted-copy" role="status"></p>
             <div id="sleepWeekRows" class="price-table"></div>
           </article>
+          <article class="panel insight-panel">
+            <div class="panel-heading"><div><p class="eyebrow">SON 7 GÜN</p><h2>Haftalık değerlendirme</h2></div></div>
+            <div id="lifeReview"></div>
+          </article>
+          <article class="panel insight-panel">
+            <h2>Coin senaryosu</h2>
+            <p class="form-note">Bekleyen fiyatlar son 7 günün miktarıyla uygulansaydı coin farkı şöyle olurdu. Geçmiş kayıtlar değişmez.</p>
+            <div id="priceScenario"></div>
+          </article>
           <article class="panel chart-panel">
             <div class="panel-heading">
               <div>
@@ -351,6 +361,7 @@
               <input id="sleepFile" type="file" accept=".json,application/json" hidden>
             </label>
             <p id="sleepLatest" class="muted-copy" role="status"></p>
+            <p id="sleepImportStatus" class="form-note" role="status">Henüz aktarım özeti yok.</p>
           </article>
           <article class="panel settings-panel">
             <div>
@@ -676,6 +687,7 @@
     <script src="src/backup.js"></script>
 
     <script src="src/economy.js"></script>
+    <script src="src/life-review.js"></script>
     <script src="src/activities.js"></script>
     <script src="src/stats.js"></script>
     <script src="app.js"></script>

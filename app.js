@@ -78,9 +78,9 @@ function amountLabel(a, q) {
 }
 
 function render() {
-  document.querySelector('#priceReviewDialog .muted-copy').textContent = state.fullWeeks
-    ? 'Tamamlanan son iki hafta karşılaştırıldı. Uygulanacak fiyatları seç.'
-    : 'Son 28 gün karşılaştırıldı. Uygulanacak fiyatları seç.';
+  document.querySelector('#priceReviewDialog .muted-copy').textContent = (state.fullWeeks
+    ? 'Tamamlanan son iki hafta karşılaştırıldı.'
+    : 'Son 28 gün karşılaştırıldı.') + ' Tek incelemede en fazla %8 değişim uygulanır. Fiyatları seç.';
   document.getElementById('appVersion').textContent = 'Sürüm ' + APP_VERSION;
   document.getElementById('appVersionTop').textContent = 'v' + APP_VERSION;
   window.riseLife.render();
@@ -157,11 +157,20 @@ function renderRecordContent() {
         : a.type === 'count'
           ? `<label>Adet<input id="recordQty" inputmode="numeric" type="number" min="1" step="1" placeholder="Örn. 2"></label>`
           : '';
+  const presets = a.type === 'once' ? [] : a.type === 'minute' ? [5, 15, 30] : [1, 2, 5];
   el.innerHTML = `<div class="record-entry"><h3>${esc(a.name)}</h3><p>${categoryNames[a.category]} · ${activityRate(a)}</p>${qtyInput}<div class="record-totals"><div class="record-footer ${a.category === 'good' ? '' : 'negative'}"><span>İşlem değeri</span><b id="recordTotal">${money(a.price)} coin</b></div><div class="record-footer after-balance"><span>İşlem sonrası bakiye</span><b id="recordBalanceAfter">${formatSigned(balanceAfter(a, a.price))} coin</b></div></div><button type="button" class="primary-btn full" id="commitRecord">${a.type === 'once' ? '＋ Bir kez kaydet' : 'Kaydı tamamla'}</button><button type="button" class="text-btn full" id="changeActivity">Başka aktivite seç</button></div>`;
   if (a.type === 'once')
     document.getElementById('commitRecord').addEventListener('click', () => commit(1));
   else {
     const input = document.getElementById('recordQty');
+    const shortcuts = document.createElement('div');
+    shortcuts.className = 'quantity-presets';
+    shortcuts.innerHTML = presets.map(q => `<button type="button" class="secondary-btn" data-quantity="${q}">${q} ${a.type === 'minute' ? 'dk' : 'adet'}</button>`).join('');
+    input.parentElement.after(shortcuts);
+    shortcuts.querySelectorAll('button').forEach(b => b.onclick = () => {
+      input.value = b.dataset.quantity;
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    });
     if (a.type === 'minute') durationPicker(input);
     input.addEventListener('input', updateRecordTotal);
     updateRecordTotal();
@@ -213,6 +222,9 @@ function commit(quantity) {
     return;
   }
   const amount = coins(cents(a.price) * quantity);
+  const today = dayKey(Date.now());
+  if (isRestDay(state.restDays, a.id, today))
+    state.restDays = setRestDayValue(state.restDays, a.id, today, false);
   state.logs.push({
     id: uid(),
     activityId: a.id,
@@ -242,6 +254,8 @@ function commit(quantity) {
 }
 
 document.addEventListener('click', (e) => {
+  const rest = e.target.closest('[data-rest-day]');
+  if (rest) { toggleRestDay(rest.dataset.restDay); return; }
   const tab = e.target.closest('[data-tab]');
   if (tab) {
     switchPage(tab.dataset.tab);

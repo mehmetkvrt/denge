@@ -76,10 +76,11 @@ function xpTotal() {
       }
     for (const [id, points] of byId) {
       const gap = (Date.parse(day) - last.get(id)) / 86400000;
-      const run = gap === 1 ? runs.get(id) + 1 : 1;
+      const continuous = gap === 1 || (gap > 1 && restBetween(state.restDays, id, new Date(last.get(id)).toISOString().slice(0,10), day));
+      const run = continuous ? runs.get(id) + 1 : 1;
       total +=
         Math.min(120, Math.floor(points)) +
-        Math.min(15, (targetMet.has(id) ? 10 : 0) + (run >= 3 ? 5 : gap >= 7 ? 10 : 0));
+        Math.min(15, (targetMet.has(id) ? 10 : 0) + (run >= 3 ? 5 : !continuous && gap >= 7 ? 10 : 0));
       runs.set(id, run);
       last.set(id, Date.parse(day));
     }

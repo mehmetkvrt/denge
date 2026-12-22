@@ -156,7 +156,11 @@ function persistSleepBatch(plan) {
     state.sleepNights[key] = {...night, updatedAt:Date.now()};
     changed++;
   }
-  if (changed) save();
+  const counts = {new:0, update:0, same:0, protected:0};
+  for (const item of plan) counts[item.status]++;
+  state.sleepImportStatus = {at:Date.now(), days:plan.map(x => x.key).sort(), counts};
+  delete state.sleepImportError;
+  save();
   pendingSleep = null;
   return changed;
 }
@@ -186,13 +190,9 @@ function receiveSleepFragment() {
     if (Date.now()-nights[0].end > 48*3600000) throw Error('Eski kayıt');
     pendingSleep = planSleepBatch(nights, state.sleepNights);
     if (state.autoSleep) {
-      if (pendingSleep.some(item => item.status === 'new' || item.status === 'update')) {
-        persistSleepBatch(pendingSleep);
-        render();
-      } else {
-        pendingSleep = null;
-        toast('Mevcut uyku kaydı korundu. Farklı kaydı incelemek için dosya aktarımını kullan.');
-      }
+      const changed = persistSleepBatch(pendingSleep);
+      render();
+      if (!changed) toast('Mevcut uyku kaydı korundu. Ayrıntılar Ayarlar bölümünde.');
     }
     else {
       document.getElementById('sleepPreview').textContent = sleepBatchPreview(pendingSleep);
@@ -200,6 +200,8 @@ function receiveSleepFragment() {
     }
   } catch {
     pendingSleep = null;
+    state.sleepImportError = {at:Date.now(), reason:'Bağlantı geçersiz veya 48 saatten eski.'};
+    save(); render();
     toast('Uyku bağlantısı geçersiz. Kestirmeyi tekrar çalıştır.');
   }
 }

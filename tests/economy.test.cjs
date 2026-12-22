@@ -19,7 +19,7 @@ function setup() {
     {id:'journal',name:'Günlük tutmak',category:'good',type:'once',price:25},
     {id:'game',name:'Oyun oynamak',category:'store',type:'minute',price:5}
   ]`);
-  for (const file of ['src/backup.js', 'src/economy.js', 'app.js']) {
+  for (const file of ['src/backup.js', 'src/life-review.js', 'src/economy.js', 'app.js']) {
     let code = fs.readFileSync(file, 'utf8');
     if (file === 'app.js') code = code.slice(0, code.indexOf('function toast'));
     run(code);

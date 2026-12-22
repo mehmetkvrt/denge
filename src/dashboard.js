@@ -11,6 +11,15 @@ function readRules(a) {
   a.repeatable = el('repeatable').checked;
 }
 function preferences() {
+  const status = state.sleepImportStatus, error = state.sleepImportError;
+  el('sleepImportStatus').textContent = [
+    status ? 'Son aktarım · ' + new Date(status.at).toLocaleString('tr-TR') +
+      ' · Günler: ' + status.days.join(', ') + ' · Yeni ' + status.counts.new +
+      ' / Güncellenen ' + status.counts.update + ' / Tekrar ' + status.counts.same +
+      ' / Korunan ' + status.counts.protected : 'Henüz aktarım özeti yok.',
+    error ? 'Son hata · ' + error.reason : '',
+    'Eksik gün için uyku kestirmesini yeniden çalıştır. Safari ve Ana Ekran uygulamasının kayıtları ayrı olabilir.'
+  ].filter(Boolean).join(' ');
   el('autoSleep').checked = !!state.autoSleep;
   const nights = Object.values(state.sleepNights || {}).sort((a,b)=>b.end-a.end);
   el('sleepLatest').textContent = nights.length
@@ -99,9 +108,17 @@ function renderDayReview() {
   el('dayReview').innerHTML = `<article class="panel digest">${saved}
  <details><summary>Gün sonu · ${state.closures?.[day] ? 'Onaylandı' : 'Günü değerlendir'}</summary>
  <p>${totals(today)}</p>${avoid.map((a) => '<button class="secondary-btn" data-avoid="' + a.id + '">' + (state.checkins?.[a.id + '_' + day] ? '✓ Onayı kaldır' : 'Bugün uzak durdum') + ' · ' + esc(a.name) + '</button>').join('')}
+ <label class="reflection-label">Günlük notu · isteğe bağlı<textarea id="dayReflection" maxlength="500" rows="3" placeholder="Bugün ne işe yaradı?">${esc(state.reflections?.[day]?.text || '')}</textarea></label>
+ <button class="secondary-btn" id="saveReflection">Notu kaydet</button>
  <button class="primary-btn" id="closeDay">${state.closures?.[day] ? 'Onayı geri al' : 'Günü onayla'}</button></details>
  ${!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000 ? '<button class="text-btn" data-goto="settings">Haftalık JSON yedeğini al ↗</button>' : ''}</article>`;
   if (open) document.querySelector('#dayReview details').open = true;
+  el('saveReflection').onclick = () => {
+    if (blocked) return;
+    state.reflections ??= {};
+    state.reflections[day] = {text:el('dayReflection').value.trim().slice(0,500), at:Date.now()};
+    save(); toast('Günlük notu kaydedildi.');
+  };
   el('closeDay').onclick = () => {
     state.closures ??= {};
     state.closures[day] = state.closures[day] ? 0 : Date.now();
@@ -143,6 +160,8 @@ el('quickList').ondrop = (e) => {
   reorder(e.dataTransfer.getData('text/plain'), e.target.closest('[data-order]')?.dataset.order);
 };
 function reports() {
+  renderLifeReview();
+  renderPriceScenario();
   const now = Date.now(),
     recent = state.logs.filter(
       (l) => l.timestamp > now - 30 * 86400000 && l.kind !== 'balance-adjustment',
@@ -167,15 +186,17 @@ function reports() {
     d.setDate(d.getDate() - i);
     const key = dayKey(d);
     const n = (daysIndex.get(key) || []).filter((l) => l.category === 'good').length;
+    const sleep = state.sleepNights?.[key];
+    const target = state.activities.some(a => a.category === 'good' && !a.archived && a.target > 0);
     tiles.push(
-      `<button style="--tone:${Math.min(4, n)}" data-date="${key}" title="${key} · ${n} kayıt" aria-label="${key} · ${n} iyi alışkanlık">${d.getDate()}</button>`,
+      `<button style="--tone:${Math.min(4, n)}" class="${sleep ? 'has-sleep' : ''} ${target && n ? 'has-target-record' : ''}" data-date="${key}" title="${key} · ${n} kayıt · ${sleep ? sleep.minutes+' dk uyku' : 'uyku kaydı yok'}" aria-label="${key} · ${n} iyi alışkanlık · ${sleep ? sleep.minutes+' dakika uyku' : 'uyku kaydı yok'}">${d.getDate()}</button>`,
     );
   }
   el('reports').innerHTML =
     `<article class="panel digest"><p class="eyebrow">HAFTALIK DEĞERLENDİRME</p><h2>Bu hafta</h2>
  <p>${totals(state.logs.filter((l) => l.timestamp >= week))}</p>
  <p>Geçen hafta · ${totals(state.logs.filter((l) => l.timestamp >= week - 604800000 && l.timestamp < week))}</p>
- <h3>Son 35 gün</h3><div class="heat">${tiles.join('')}</div><small>Koyu günlerde daha fazla iyi alışkanlık kaydı var. Bir gün seçerek hareketlerini incele.</small>
+ <h3>Son 35 gün</h3><div class="heat">${tiles.join('')}</div><small>Koyu renk daha fazla iyi alışkanlık kaydı gösterir. Mavi nokta uyku kaydını gösterir. Boş günler eksik kayıt olabilir. Bir gün seçerek hareketlerini incele.</small>
  <p>${xpTotal() >= 100 ? '🏅 100 XP · ' : ''}${daysIndex.size >= 7 ? '🏆 7 aktif gün · ' : ''}${Object.values(state.closures || {}).filter(Boolean).length} gün onaylandı</p>
  </article>
  <article class="panel digest"><p class="eyebrow">SON 30 GÜN</p><h2>Satın alma gücü</h2>

@@ -80,6 +80,26 @@ async function main() {
       throw Error('Zaman aşımı: '+expression);
     }
     await until("typeof ready !== 'undefined' && ready && !blocked");
+    if (process.env.RISE_SCREENSHOT) {
+      const shot = await send('Page.captureScreenshot',{format:'png'});
+      fs.writeFileSync(process.env.RISE_SCREENSHOT,Buffer.from(shot.data,'base64'));
+    }
+    await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    await evaluate("document.querySelector('[data-tab=stats]').click()");
+    await until("!!document.querySelector('#showObservation')");
+    await evaluate("document.getElementById('showObservation').click()");
+    await until("state.showObservation && !!document.querySelector('.observation')");
+    await evaluate("document.getElementById('showObservation').click()");
+    await evaluate("document.querySelector('[data-tab=activities]').click()");
+    await until("!!document.querySelector('[data-rest-day]')");
+    await evaluate("document.querySelector('[data-rest-day]').click()");
+    await until("Object.values(state.restDays || {}).some(x=>x>0)");
+    await evaluate("openRecord(state.activities.find(a=>a.category==='good' && a.type==='minute' && !a.archived).id)");
+    await until("!!document.querySelector('[data-quantity]')");
+    await evaluate("document.querySelector('[data-quantity=\"15\"]').click()");
+    assert.equal(await evaluate("document.getElementById('recordQty').value"),'15');
+    await evaluate("document.getElementById('recordDialog').close()");
+    assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"),true);
     for (const tab of ['activities','store','todo','stats','home']) {
       await evaluate("document.querySelector('[data-tab="+tab+"]').click()");
       await until("document.querySelector('.page.active')?.dataset.page === '"+tab+"'");

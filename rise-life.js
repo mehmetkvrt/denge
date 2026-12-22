@@ -57,13 +57,14 @@
     }
     const date = new Date();
     date.setHours(0, 0, 0, 0);
-    if (!days.has(dayKey(date))) {
+    const resting = d => activity.category === 'good' && isRestDay(state.restDays, activity.id, dayKey(d));
+    if (!days.has(dayKey(date)) && !resting(date)) {
       date.setDate(date.getDate() - 1);
-      if (!days.has(dayKey(date))) return 0;
+      if (!days.has(dayKey(date)) && !resting(date)) return 0;
     }
     let daysInARow = 0;
-    while (days.has(dayKey(date))) {
-      daysInARow++;
+    for (let i = 0; i < 3660 && (days.has(dayKey(date)) || resting(date)); i++) {
+      if (days.has(dayKey(date))) daysInARow++;
       date.setDate(date.getDate() - 1);
     }
     return daysInARow;
@@ -186,6 +187,29 @@
     $('activityGroups').innerHTML = sorted.length
       ? `<section><div class="group-title">${archived ? 'ARŞİVLENENLER' : 'ALIŞKANLIKLAR'} · ${sorted.length}</div>${sorted.map((activity) => `<div class="activity-item"><span class="activity-icon ${activity.category}">${activityIcon(activity)}</span><div class="activity-detail"><b>${esc(activity.name)}</b><small>${categoryNames[activity.category]} · ${typeNames[activity.type]}${activity.target != null ? ' · hedef ' + money(activity.target) : ''}</small>${archived ? '' : streakBadge(activity)}</div><div class="activity-rate"><b>${money(activity.price)}</b><small>${activityRate(activity)}</small></div>${archived ? '' : `<button class="favorite-star" data-favorite="${esc(activity.id)}" aria-label="${activity.favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}">${activity.favorite ? '★' : '☆'}</button>`}<details class="options"><summary aria-label="İşlemler">•••</summary><button class="mini-icon" data-edit="${esc(activity.id)}" aria-label="Düzenle">Düzenle</button>${archived ? `<button class="secondary-btn small" data-restore="${esc(activity.id)}">Geri yükle</button><button class="danger-btn small" data-delete-archived="${esc(activity.id)}">Sil</button>` : `<button class="mini-icon remove-icon" data-remove="${esc(activity.id)}" aria-label="Arşivle">Arşivle</button>`}</details>${archived ? '' : `<button class="primary-btn small" data-record="${esc(activity.id)}">Kaydet</button>`}</div>`).join('')}</section>`
       : '<div class="empty-hint">Eşleşen aktivite yok.</div>';
+    if (!archived) {
+      for (const item of $('activityGroups').querySelectorAll('.activity-item')) {
+        const id = item.querySelector('[data-record]')?.dataset.record;
+        const activity = byActivityId(id);
+        if (activity?.category !== 'good') continue;
+        const options = item.querySelector('.options');
+        const button = document.createElement('button');
+        button.className = 'secondary-btn small';
+        button.dataset.restDay = id;
+        button.textContent = isRestDay(state.restDays,id,todayKey()) ? 'Dinlenmeyi kaldır' : 'Bugün dinlen';
+        options.append(button);
+        const label = document.createElement('label');
+        label.className = 'rest-date-label';
+        label.textContent = 'Dinlenme günü seç';
+        const date = document.createElement('input');
+        date.type = 'date';
+        date.min = todayKey();
+        date.setAttribute('aria-label', activity.name + ' dinlenme günü');
+        date.onchange = () => { if (date.value) { toggleRestDay(id,date.value); date.value = ''; } };
+        label.append(date);
+        options.append(label);
+      }
+    }
   }
   function renderStore() {
     const query = $('storeSearch').value.trim().toLocaleLowerCase('tr-TR'),

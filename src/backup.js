@@ -82,6 +82,34 @@ const stamp = (v) => numberField(v, 0, 8640000000000000);
 const safeId = (id) =>
   typeof id === 'string' && /^[\w-]{1,180}$/.test(id) && !Object.hasOwn(Object.prototype, id);
 function normalize(data) {
+  if (data.restDays != null) {
+    if (typeof data.restDays !== 'object' || Array.isArray(data.restDays)) throw Error('Dinlenme günleri');
+    for (const [key, value] of Object.entries(data.restDays)) {
+      if (!safeId(key) || !/_\d{4}-\d{2}-\d{2}$/.test(key) ||
+          !Number.isSafeInteger(value) || Math.abs(value) > 8640000000000000) throw Error('Dinlenme günü');
+    }
+  }
+  if (data.reflections != null) {
+    if (typeof data.reflections !== 'object' || Array.isArray(data.reflections)) throw Error('Günlük notlar');
+    for (const [day, note] of Object.entries(data.reflections)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !note || typeof note.text !== 'string' ||
+          note.text.length > 500) throw Error('Günlük not');
+      note.at = stamp(note.at);
+    }
+  }
+  if (data.sleepImportStatus != null) {
+    const s = data.sleepImportStatus;
+    if (!s || !Array.isArray(s.days) || s.days.length > 1000 ||
+        s.days.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d)) || !s.counts) throw Error('Aktarım özeti');
+    s.at = stamp(s.at);
+    for (const key of ['new','update','same','protected'])
+      s.counts[key] = numberField(s.counts[key] ?? 0, 0, 1000);
+  }
+  if (data.sleepImportError != null) {
+    if (!data.sleepImportError || typeof data.sleepImportError.reason !== 'string') throw Error('Aktarım hatası');
+    data.sleepImportError.at = stamp(data.sleepImportError.at);
+    data.sleepImportError.reason = data.sleepImportError.reason.slice(0,200);
+  }
   if (!Array.isArray(data?.activities) || !Array.isArray(data.logs)) throw Error('Eksik kayıtlar');
   if (data.sleepNights != null) {
     if (typeof data.sleepNights !== 'object' || Array.isArray(data.sleepNights)) throw Error('Uyku kayıtları');
@@ -113,7 +141,7 @@ function normalize(data) {
     if (data[key] != null) data[key] = stamp(data[key]);
   if (data.revision != null && (!Number.isSafeInteger(data.revision) || data.revision > 1e12))
     throw Error('Sürüm');
-  for (const key of ['dark', 'fullWeeks', 'autoSleep'])
+  for (const key of ['dark', 'fullWeeks', 'autoSleep', 'showObservation'])
     if (data[key] != null && typeof data[key] !== 'boolean') throw Error('Tercih');
   data.openingBalance = numberField(data.openingBalance ?? data.startingBalance ?? 0);
   data.priceMode = ['auto', 'off', 'confirm'].includes(data.priceMode) ? data.priceMode : 'auto';
@@ -373,6 +401,12 @@ function mergeActivityBackup(incoming) {
   state.activities = [...activities.values()];
 }
 function mergeBackup(incoming) {
+  state.restDays = mergeRestDays(state.restDays, incoming.restDays);
+  state.reflections ??= {};
+  for (const [day, note] of Object.entries(incoming.reflections || {}))
+    if (!state.reflections[day] || note.at > state.reflections[day].at) state.reflections[day] = note;
+  if (incoming.sleepImportStatus?.at > (state.sleepImportStatus?.at || 0))
+    state.sleepImportStatus = incoming.sleepImportStatus;
   state.sleepNights ??= {};
   for (const [day, night] of Object.entries(incoming.sleepNights || {})) {
     if (!state.sleepNights[day] || night.updatedAt > state.sleepNights[day].updatedAt)
